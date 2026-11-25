@@ -1,0 +1,11 @@
+{
+  "name": "operantkit-experiment-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:page": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.60.0"
+  }
+}

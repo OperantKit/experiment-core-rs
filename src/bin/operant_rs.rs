@@ -1,19 +1,12 @@
 //! `operant-rs run`: a session from contingency-dsl text to an OKL v1 log.
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
-use contingency::dsl::{check_annotations, spec_from_dsl_str};
-use experiment_core::{run_session, ExitCondition, RunOptions, Session, SubjectConfig};
-use serde_json::Value;
-use session_recorder::Value as Meta;
+use experiment_core::{run_program, ExitCondition, ProgramOptions, SubjectConfig};
 use std::fmt::Display;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, BufWriter, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-
-/// Steps allowed with `--exit-reinforcers` when `--max-steps` is not given. It
-/// ends a schedule that never delivers a reinforcer (for example EXT).
-const REINFORCER_EXIT_MAX_STEPS: u64 = 1_000_000;
 
 /// Exit status for a wrong argument; clap uses the same.
 const USAGE: u8 = 2;
@@ -177,18 +170,6 @@ fn source(args: &RunArgs) -> Result<String, Failure> {
     Ok(args.schedule.clone().expect("clap requires one of the two"))
 }
 
-/// The spec of the schedule in `dsl`.
-fn spec(dsl: &str) -> Result<Value, Failure> {
-    check_annotations(dsl).map_err(usage)?;
-    let spec = spec_from_dsl_str(dsl).map_err(usage)?;
-    // Text with declarations but no schedule reads as EXT. Only such text takes
-    // a schedule after it.
-    if spec_from_dsl_str(&format!("{dsl}\nEXT")).is_ok() {
-        return Err(usage("the program has no schedule"));
-    }
-    Ok(spec)
-}
-
 fn exit_condition(args: &RunArgs) -> Result<ExitCondition, Failure> {
     if let Some(n) = args.exit_reinforcers {
         if n < 1 {
@@ -203,47 +184,24 @@ fn exit_condition(args: &RunArgs) -> Result<ExitCondition, Failure> {
     Ok(ExitCondition::TimeLimit(seconds))
 }
 
-/// Each response takes a step and each reinforcer one more, so a session takes
-/// at most two steps per response. With a time limit the number of responses is
-/// Poisson; the cap is ten standard deviations above its mean.
-fn max_steps(args: &RunArgs, exit: ExitCondition, operanda: usize) -> u64 {
-    match (args.max_steps, exit) {
-        (Some(n), _) => n,
-        (None, ExitCondition::ReinforcementCount(_)) => REINFORCER_EXIT_MAX_STEPS,
-        (None, ExitCondition::TimeLimit(seconds)) => {
-            let mean = args.virtual_rate_hz.max(0.0) * operanda as f64 * seconds;
-            // The cast saturates.
-            ((mean + 10.0 * mean.sqrt() + 100.0).ceil() as u64).saturating_mul(2)
-        }
-    }
-}
-
 fn run(args: &RunArgs) -> Result<(), Failure> {
     let dsl = source(args)?;
-    let spec = spec(&dsl)?;
-    let exit = exit_condition(args)?;
-    let operanda = Session::new(&spec, Some(exit))
-        .map_err(usage)?
-        .operandum_count();
-    let options = RunOptions {
+    let options = ProgramOptions {
+        exit: exit_condition(args)?,
+        subject: SubjectConfig {
+            rate_hz: args.virtual_rate_hz,
+            seed: args.seed,
+        },
         session_name: args.name.clone(),
         reinforcer_duration: args.reinforcer_duration,
-        max_steps: max_steps(args, exit, operanda),
+        max_steps: args.max_steps,
         max_duration: args.max_duration,
-        meta: vec![
-            ("dsl".to_string(), Meta::Str(dsl)),
-            ("decision".to_string(), Meta::Str("host".to_string())),
-        ],
-    };
-    let subject = SubjectConfig {
-        rate_hz: args.virtual_rate_hz,
-        seed: args.seed,
     };
     let mut log = LogFile {
         path: &args.output,
         file: None,
     };
-    let result = run_session(&spec, exit, &subject, &options, &mut log);
+    let result = run_program(&dsl, &options, &mut log);
     let flushed = log.flush();
     match result {
         Err(e @ experiment_core::SessionError::Log(_)) => Err((FAILED, e.to_string())),

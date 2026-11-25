@@ -152,7 +152,7 @@ fn wrong_arguments_leave_the_log_alone() {
     let log = dir("wrong").join("log.txt");
     std::fs::write(&log, "earlier").unwrap();
     for (args, message) in [
-        (vec!["--schedule", "FR("], "error: "),
+        (vec!["--schedule", "FR("], "error: line 1"),
         (vec!["--schedule", ""], "error: "),
         (vec!["--schedule", "Pctl(latency, 50)"], "no spec form"),
         (vec!["--schedule", "FR0"], "error: "),

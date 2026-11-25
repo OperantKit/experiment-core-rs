@@ -1,4 +1,5 @@
 use crate::error::SessionError;
+use crate::ln::ln;
 use contingency::helpers::py_random::PyRandom;
 
 /// A clock that moves only when told to.
@@ -58,7 +59,7 @@ impl VirtualSubject {
 
     /// The next inter-response time.
     pub fn next_irt(&mut self) -> f64 {
-        -(1.0 - self.rng.random()).ln() / self.rate_hz
+        -ln(1.0 - self.rng.random()) / self.rate_hz
     }
 }
 

@@ -10,6 +10,8 @@ publish = false
 [lib]
 name = "experiment_core"
 path = "src/lib.rs"
+# `cdylib` is the WebAssembly module of the npm package.
+crate-type = ["rlib", "cdylib"]
 
 [[bin]]
 name = "operant-rs"
@@ -17,8 +19,12 @@ path = "src/bin/operant_rs.rs"
 required-features = ["cli"]
 
 [features]
-# The `operant-rs` command, which reads contingency-dsl text.
-cli = ["dep:clap", "contingency/dsl"]
+# Sessions from contingency-dsl text.
+dsl = ["contingency/dsl"]
+# The `operant-rs` command.
+cli = ["dsl", "dep:clap"]
+# The npm package (`wasm-pack`); no effect on other targets than wasm32.
+wasm = ["dsl", "dep:js-sys", "dep:serde", "dep:wasm-bindgen"]
 
 [dependencies]
 # At a commit that has `dsl::spec_from_dsl_str` and `dsl::check_annotations`.
@@ -28,3 +34,8 @@ session-recorder = { git = "https://github.com/OperantKit/session-recorder-rs", 
 # `preserve_order`: the key order of a Concurrent spec's components numbers the operanda.
 # `float_roundtrip`: a number in a spec's text reads as the same float as in Python.
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+serde = { version = "1", features = ["derive"], optional = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = { version = "0.3", optional = true }
+wasm-bindgen = { version = "0.2", optional = true }

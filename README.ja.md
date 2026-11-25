@@ -100,6 +100,46 @@ operant-rs run --schedule "FR3" --exit-reinforcers 5 --virtual-rate-hz 5.0 --see
 終わらなかったか、記録を書けなかったとき（空でないファイルには書かない）。2 は、引数かスケジュールが
 誤っているときで、記録は書かない。
 
+## JavaScript から使う
+
+npm パッケージ `operantkit-experiment` は、この crate を WebAssembly にした物。
+[wasm-pack](https://drager.github.io/wasm-pack/) と Node で build する（npm には置いていない）:
+
+```bash
+scripts/build_npm.sh web        # bundler・nodejs も可。pkg/ に書く
+```
+
+`runVirtual` は仮想被験体でセッションを走らせ、`operant-rs run` が書く記録を返す:
+
+```js
+import init, { runVirtual, Session } from "./pkg/operantkit_experiment.js";
+await init(); // target が web のときだけ
+
+const log = runVirtual("FR3", { exitReinforcers: 5, rateHz: 5, seed: 1 });
+```
+
+ほかの指定は `exitTime`・`name`・`reinforcerDuration`・`maxSteps`・`maxDuration`。
+`Session` は、自分の反応と時計（秒）で進める:
+
+```js
+const session = new Session("FR 2", { exitReinforcers: 10, clock: "performance.now" });
+session.start(0);
+session.respond(0.8);            // 並立スケジュールでは respond(時刻, 操作体の番号)
+session.respond(1.4);
+session.state;                   // "REINFORCING"
+session.endReinforcement(2.4);
+session.tick(3);                 // 時間だけで決まる強化子と exitTime のため
+session.log;                     // ここまでの OKL v1 の記録
+```
+
+`start` は開始をスケジュールに時間の刻みとして渡すので、間隔はそこから数える。`runVirtual` は
+時間の刻みを送らない。誤ったスケジュール・指定・時刻は誤りになり、セッションが動いていないときの反応も
+誤りになる。指定は名前まで検査する。エンジンのクラス（`Schedule`・`ResponseEvent`・`Outcome`・`Reinforcer`）も、
+上の 2 つと一緒に export される。
+
+[`wasm/examples/index.html`](wasm/examples/index.html) は、スケジュールを走らせ、操作体ごとにボタンを
+出すページ。`scripts/build_npm.sh web` のあと、このディレクトリを HTTP で配って開く。
+
 ## セッションの進み方
 
 - 終了条件は、スケジュールを進める前に見る。
@@ -140,6 +180,8 @@ FT 2 つ、FI、seed つきの VR、EXT）で、記録が `operant run` の書�
 反応間時間の対数と potency の指数は実行環境の数学ライブラリを使うので、末尾の桁は CPU で変わりうる。
 Python の記録は macOS の arm64 で書いた物。x86_64 向けに build しても 12 の記録は全部一致するが、
 ほかのセッションでは、1 未満の potency の末尾の桁が違うことがある。
+WebAssembly では、最も近い倍精度に丸める自前の対数を使う。`operant run` の 10 の記録は全部一致する。
+ランダムな 600 のセッションを macOS の `operant-rs` と比べると、597 が一致し、3 は数の一部の末尾の桁だけが違った。
 
 ## 違う点
 
@@ -167,6 +209,10 @@ Python の記録は macOS の arm64 で書いた物。x86_64 向けに build し
 ```bash
 cargo test
 cargo test --features cli   # コマンド operant-rs のテストも含む
+scripts/test_wasm.sh        # Node の npm パッケージを operant-rs と比べる
+
+# Chromium で見本のページを確かめる
+scripts/build_npm.sh web && cd wasm && npm ci && npx playwright install chromium && npm run test:page
 ```
 
 ## ライセンス

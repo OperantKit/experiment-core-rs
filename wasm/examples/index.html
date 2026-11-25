@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>operantkit-experiment</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 44rem; margin: 2rem auto; padding: 0 1rem; }
+  label { display: block; margin: 0.5rem 0; }
+  input { font: inherit; }
+  #schedule { width: 100%; box-sizing: border-box; font-family: ui-monospace, monospace; }
+  #operanda button { font: inherit; padding: 1.5rem 2rem; margin: 0 0.5rem 0.5rem 0; }
+  #reinforcer { display: inline-block; padding: 0.25rem 0.75rem; border: 1px solid #888; border-radius: 1rem; }
+  #reinforcer.on { background: #f5c518; color: #000; }
+  #error { color: #b00020; min-height: 1.5em; }
+  #log { max-height: 20rem; overflow: auto; border: 1px solid #888; padding: 0.5rem; font-size: 0.8rem; }
+</style>
+</head>
+<body>
+<h1>operantkit-experiment</h1>
+<form id="setup">
+  <label>Schedule (contingency-dsl)
+    <input id="schedule" value="FR 3" autocomplete="off" spellcheck="false"></label>
+  <label>End after <input id="reinforcers" type="number" min="1" value="5" required> reinforcers</label>
+  <label>A reinforcer lasts <input id="duration" type="number" min="0" max="3600" step="any" value="1" required> seconds</label>
+  <button id="start">Start</button>
+  <button id="stop" type="button" disabled>Stop</button>
+</form>
+<p id="error" role="alert"></p>
+<p>
+  <span id="state">IDLE</span> ·
+  reinforcers: <span id="count">0</span> ·
+  <span id="reinforcer">reinforcer</span>
+</p>
+<div id="operanda"></div>
+<h2>OKL log</h2>
+<p><a id="save" download="session.txt" hidden>Save the log</a></p>
+<pre id="log"></pre>
+
+<script type="module">
+// `scripts/build_npm.sh web` makes ../../pkg. Serve the repository over HTTP: a
+// module cannot be loaded from a file:// address.
+import init, { Session } from "../../pkg/operantkit_experiment.js";
+
+const $ = (id) => document.getElementById(id);
+let session = null;
+let timer = null;
+let reinforcerTimer = null;
+let origin = 0;
+let duration = 0;
+
+/** Seconds since the start of the session. */
+const now = () => (performance.now() - origin) / 1000;
+
+const running = () => session !== null && session.state !== "FINISHED" && session.state !== "IDLE";
+
+/** Do something to the session, then show what came of it. */
+function act(what) {
+  const before = session.state;
+  try {
+    what();
+  } catch (e) {
+    $("error").textContent = e.message;
+  }
+  if (before !== "REINFORCING" && session.state === "REINFORCING") beginReinforcer();
+  show();
+  if (session.state === "FINISHED") end();
+}
+
+/** A reinforcer ends after its time; the next one may start at that moment. */
+function beginReinforcer() {
+  reinforcerTimer = setTimeout(() => {
+    act(() => {
+      session.endReinforcement(now());
+    });
+    if (session.state === "REINFORCING") beginReinforcer();
+  }, duration * 1000);
+}
+
+function show() {
+  $("state").textContent = session.state;
+  $("count").textContent = session.reinforcementCount;
+  $("reinforcer").classList.toggle("on", session.state === "REINFORCING");
+  const log = session.log;
+  if ($("log").textContent !== log) {
+    $("log").textContent = log;
+    $("log").scrollTop = $("log").scrollHeight;
+  }
+  for (const button of $("operanda").children) button.disabled = !running();
+}
+
+function end() {
+  clearInterval(timer);
+  clearTimeout(reinforcerTimer);
+  for (const button of $("operanda").children) button.disabled = true;
+  $("start").disabled = false;
+  $("stop").disabled = true;
+  URL.revokeObjectURL($("save").href);
+  $("save").href = URL.createObjectURL(new Blob([session.log], { type: "text/plain" }));
+  $("save").hidden = false;
+}
+
+function start() {
+  $("error").textContent = "";
+  let next;
+  try {
+    next = new Session($("schedule").value, {
+      exitReinforcers: $("reinforcers").valueAsNumber,
+      clock: "performance.now",
+    });
+  } catch (e) {
+    $("error").textContent = e.message;
+    return;
+  }
+  session?.free();
+  session = next;
+  duration = $("duration").valueAsNumber;
+  origin = performance.now();
+  $("save").hidden = true;
+  $("start").disabled = true;
+  $("stop").disabled = false;
+  $("operanda").replaceChildren(
+    ...Array.from({ length: session.operandumCount }, (_, i) => {
+      const button = document.createElement("button");
+      button.textContent = session.operandumCount > 1 ? `Respond ${i}` : "Respond";
+      button.addEventListener("click", () => act(() => session.respond(now(), i)));
+      return button;
+    }),
+  );
+  act(() => session.start(0));
+  // Schedules that deliver by time alone act at a tick.
+  timer = setInterval(() => running() && act(() => session.tick(now())), 50);
+}
+
+$("setup").addEventListener("submit", (event) => {
+  event.preventDefault();
+  start();
+});
+$("stop").addEventListener("click", () => {
+  end();
+  $("state").textContent = "STOPPED";
+  $("reinforcer").classList.remove("on");
+});
+$("start").disabled = true;
+await init();
+$("start").disabled = false;
+</script>
+</body>
+</html>

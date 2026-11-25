@@ -107,6 +107,50 @@ not end within the steps or the log could not be written (a file that is not
 empty is never written to); 2 when an argument or the schedule is wrong, in
 which case no log is written.
 
+## In JavaScript
+
+The npm package `operantkit-experiment` is this crate as WebAssembly. Build it
+with [wasm-pack](https://drager.github.io/wasm-pack/) and Node (it is not on
+npm):
+
+```bash
+scripts/build_npm.sh web        # or bundler, nodejs; into pkg/
+```
+
+`runVirtual` runs a session on the virtual subject and returns the log that
+`operant-rs run` writes:
+
+```js
+import init, { runVirtual, Session } from "./pkg/operantkit_experiment.js";
+await init(); // only for the target web
+
+const log = runVirtual("FR3", { exitReinforcers: 5, rateHz: 5, seed: 1 });
+```
+
+Its other options are `exitTime`, `name`, `reinforcerDuration`, `maxSteps` and
+`maxDuration`. A `Session` is driven by your own responses and clock (seconds):
+
+```js
+const session = new Session("FR 2", { exitReinforcers: 10, clock: "performance.now" });
+session.start(0);
+session.respond(0.8);            // on a concurrent schedule: respond(time, operandum)
+session.respond(1.4);
+session.state;                   // "REINFORCING"
+session.endReinforcement(2.4);
+session.tick(3);                 // for what is due by time alone, and for exitTime
+session.log;                     // the OKL v1 log so far
+```
+
+`start` lets the schedule see the start as a tick, so its intervals count from
+there; `runVirtual` sends no ticks. Wrong schedules, options and times are
+errors, and so is a response when the session is not running. The options are
+checked by name. The engine's own classes (`Schedule`, `ResponseEvent`,
+`Outcome`, `Reinforcer`) are exported along with the two above.
+
+[`wasm/examples/index.html`](wasm/examples/index.html) is a page that runs a
+schedule and has a button for each operandum. After `scripts/build_npm.sh web`,
+serve this directory over HTTP and open it.
+
 ## How a session goes
 
 - The exit condition is checked before the schedule is stepped.
@@ -152,6 +196,10 @@ The logarithm of the response times and the exponential of the potency come from
 the platform's math library, so the last digit can depend on the CPU. The Python
 logs come from macOS on arm64. A build for x86_64 reproduces all twelve logs too,
 but in other sessions a potency below 1 can differ from them in its last digit.
+In WebAssembly the crate uses its own logarithm, rounded to the nearest double;
+the ten logs of `operant run` come out the same. Of 600 random sessions compared
+with `operant-rs` on macOS, 597 were the same and 3 differed in the last digit of
+some numbers.
 
 ## Where it differs
 
@@ -179,6 +227,10 @@ Similarity between contexts, renewal indices and real apparatus are not included
 ```bash
 cargo test
 cargo test --features cli   # also the operant-rs command
+scripts/test_wasm.sh        # the npm package in Node, against operant-rs
+
+# the sample page in Chromium
+scripts/build_npm.sh web && cd wasm && npm ci && npx playwright install chromium && npm run test:page
 ```
 
 ## License

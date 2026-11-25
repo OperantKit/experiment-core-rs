@@ -1,3 +1,7 @@
 target/
 .local/
 Cargo.lock
+pkg/
+pkg-node/
+node_modules/
+test-results/
