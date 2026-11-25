@@ -13,6 +13,76 @@ spec・被験体・seed・実行環境が同じなら、セッション 1 回の
 [operantkit-cli](https://github.com/OperantKit/operantkit-cli) の `operant run` が書く物と
 同じになる。
 
+## Python を入れずにセッションを走らせる
+
+[最新の Release](https://github.com/OperantKit/experiment-core-rs/releases/latest) に、
+コマンド `operant-rs` と npm パッケージ `operantkit-experiment` がある。Python も Rust も要らない。
+
+| 環境 | ファイル |
+|---|---|
+| Linux x86_64, glibc 2.35 以上 | `operant-rs-x86_64-unknown-linux-gnu.tar.gz` |
+| macOS (Apple silicon) | `operant-rs-aarch64-apple-darwin.tar.gz` |
+| macOS (Intel) | `operant-rs-x86_64-apple-darwin.tar.gz` |
+| Windows x86_64 | `operant-rs-x86_64-pc-windows-msvc.zip` |
+
+macOS と Linux では、`NAME` を自分のファイルの名前にする。固定時隔 (FI) 30 秒のスケジュールを、
+仮想被験体で強化 5 回まで走らせる:
+
+```bash
+NAME=operant-rs-aarch64-apple-darwin
+curl -LO https://github.com/OperantKit/experiment-core-rs/releases/latest/download/$NAME.tar.gz
+tar xzf $NAME.tar.gz
+cd $NAME
+./operant-rs run --schedule "FI30s" --output fi30.txt --exit-reinforcers 5
+tail -n 1 fi30.txt
+# 154.56400194973696	state_change	RUNNING	FINISHED
+```
+
+Windows では PowerShell で:
+
+```powershell
+curl.exe -LO https://github.com/OperantKit/experiment-core-rs/releases/latest/download/operant-rs-x86_64-pc-windows-msvc.zip
+tar -xf operant-rs-x86_64-pc-windows-msvc.zip
+cd operant-rs-x86_64-pc-windows-msvc
+.\operant-rs.exe run --schedule "FI30s" --output fi30.txt --exit-reinforcers 5
+Get-Content fi30.txt -Tail 1
+```
+
+記録は Python のパッケージの `operant run` が書く物と同じ。Linux と Windows では末尾の桁が違うことがある。
+コマンドに署名は無く、ブラウザで落としたファイルは macOS と Windows が止めることがある。
+
+Node.js では:
+
+```bash
+npm init -y
+npm install https://github.com/OperantKit/experiment-core-rs/releases/latest/download/operantkit-experiment-nodejs.tgz
+```
+
+```js
+// fi30.mjs
+import { writeFileSync } from "node:fs";
+import { runVirtual } from "operantkit-experiment";
+
+writeFileSync("fi30.txt", runVirtual("FI30s", { exitReinforcers: 5 }));
+```
+
+`node fi30.mjs` が同じ記録を書く。ブラウザでは、`operantkit-experiment-web.tgz` を解凍し
+ (`tar xzf` で `package` というディレクトリができる)、次のページを並べて置き、HTTP で開く。
+ブラウザは `file:` のページからモジュールを読まない:
+
+```html
+<!doctype html>
+<meta charset="utf-8">
+<pre></pre>
+<script type="module">
+  import init, { runVirtual } from "./package/operantkit_experiment.js";
+  await init();
+  document.querySelector("pre").textContent = runVirtual("FI30s", { exitReinforcers: 5 });
+</script>
+```
+
+指定は「[コマンド `operant-rs`](#コマンド-operant-rs)」と「[JavaScript から使う](#javascript-から使う)」にある。
+
 ## 使い方
 
 crate の名前は `experiment-core`:
@@ -102,8 +172,8 @@ operant-rs run --schedule "FR3" --exit-reinforcers 5 --virtual-rate-hz 5.0 --see
 
 ## JavaScript から使う
 
-npm パッケージ `operantkit-experiment` は、この crate を WebAssembly にした物。
-[wasm-pack](https://drager.github.io/wasm-pack/) と Node で build する（npm には置いていない）:
+npm パッケージ `operantkit-experiment` は、この crate を WebAssembly にした物。Release にあり、npm には置いていない。
+自分で build するときは [wasm-pack](https://drager.github.io/wasm-pack/) と Node を使う:
 
 ```bash
 scripts/build_npm.sh web        # bundler・nodejs も可。pkg/ に書く

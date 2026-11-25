@@ -15,6 +15,80 @@ With the same spec, subject, seed and platform, the log of a session is the one
 that the Python `operant run` command of
 [operantkit-cli](https://github.com/OperantKit/operantkit-cli) writes.
 
+## Run a session without Python
+
+The [latest release](https://github.com/OperantKit/experiment-core-rs/releases/latest)
+holds the command `operant-rs` and the npm package `operantkit-experiment`. They
+need neither Python nor Rust.
+
+| System | File |
+|---|---|
+| Linux x86_64, glibc 2.35 or later | `operant-rs-x86_64-unknown-linux-gnu.tar.gz` |
+| macOS on Apple silicon | `operant-rs-aarch64-apple-darwin.tar.gz` |
+| macOS on Intel | `operant-rs-x86_64-apple-darwin.tar.gz` |
+| Windows x86_64 | `operant-rs-x86_64-pc-windows-msvc.zip` |
+
+On macOS and Linux, with the name of your file, run a fixed-interval 30-s
+schedule on the virtual subject until 5 reinforcers:
+
+```bash
+NAME=operant-rs-aarch64-apple-darwin
+curl -LO https://github.com/OperantKit/experiment-core-rs/releases/latest/download/$NAME.tar.gz
+tar xzf $NAME.tar.gz
+cd $NAME
+./operant-rs run --schedule "FI30s" --output fi30.txt --exit-reinforcers 5
+tail -n 1 fi30.txt
+# 154.56400194973696	state_change	RUNNING	FINISHED
+```
+
+On Windows, in PowerShell:
+
+```powershell
+curl.exe -LO https://github.com/OperantKit/experiment-core-rs/releases/latest/download/operant-rs-x86_64-pc-windows-msvc.zip
+tar -xf operant-rs-x86_64-pc-windows-msvc.zip
+cd operant-rs-x86_64-pc-windows-msvc
+.\operant-rs.exe run --schedule "FI30s" --output fi30.txt --exit-reinforcers 5
+Get-Content fi30.txt -Tail 1
+```
+
+The log is the one that `operant run` of the Python packages writes. On Linux and
+Windows its last digits can differ. The commands are not signed: macOS and
+Windows may stop a file that a browser downloaded.
+
+In Node.js:
+
+```bash
+npm init -y
+npm install https://github.com/OperantKit/experiment-core-rs/releases/latest/download/operantkit-experiment-nodejs.tgz
+```
+
+```js
+// fi30.mjs
+import { writeFileSync } from "node:fs";
+import { runVirtual } from "operantkit-experiment";
+
+writeFileSync("fi30.txt", runVirtual("FI30s", { exitReinforcers: 5 }));
+```
+
+`node fi30.mjs` writes the same log. In a browser, unpack
+`operantkit-experiment-web.tgz` (`tar xzf` makes the directory `package`), put
+this page next to it and open it over HTTP, since browsers load no modules from
+`file:` pages:
+
+```html
+<!doctype html>
+<meta charset="utf-8">
+<pre></pre>
+<script type="module">
+  import init, { runVirtual } from "./package/operantkit_experiment.js";
+  await init();
+  document.querySelector("pre").textContent = runVirtual("FI30s", { exitReinforcers: 5 });
+</script>
+```
+
+[The `operant-rs` command](#the-operant-rs-command) and
+[In JavaScript](#in-javascript) have the options.
+
 ## Use
 
 The crate is named `experiment-core`:
@@ -109,9 +183,9 @@ which case no log is written.
 
 ## In JavaScript
 
-The npm package `operantkit-experiment` is this crate as WebAssembly. Build it
-with [wasm-pack](https://drager.github.io/wasm-pack/) and Node (it is not on
-npm):
+The npm package `operantkit-experiment` is this crate as WebAssembly. It is in the
+releases, not on npm. To build it, use
+[wasm-pack](https://drager.github.io/wasm-pack/) and Node:
 
 ```bash
 scripts/build_npm.sh web        # or bundler, nodejs; into pkg/
