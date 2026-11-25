@@ -1,0 +1,193 @@
+# Builds the `operant-rs` command and the npm package, and puts them in a
+# GitHub Release.
+#
+# A tag `release-*` makes a draft release of that commit; publishing the draft
+# is left to a person, after trying the files. Started by hand or by a pull
+# request, the workflow only builds and keeps the files as artifacts.
+#
+# Command:
+#   - Linux x86_64 (built on Ubuntu 22.04, so it needs glibc 2.35 or later)
+#   - macOS x86_64 and arm64, each built on a runner of its own kind
+#   - Windows x86_64, with the C runtime linked in
+# Each archive is unpacked and its command is run on the system that built it.
+# The logs have to be those of tests/fixtures/okl byte for byte on macOS, and
+# up to the last digits elsewhere, where the math library is another one.
+#
+# npm package: for the targets `web` and `nodejs`, installed into an empty
+# project and run. Nothing is sent to npm or crates.io.
+name: release
+
+on:
+  push:
+    tags: ["release-*"]
+  pull_request:
+    paths:
+      - ".gitattributes"
+      - ".github/**"
+      - "Cargo.*"
+      - "LICENSE"
+      - "README*"
+      - "scripts/**"
+      - "src/**"
+      - "tests/**"
+      - "wasm/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # rustup picks this toolchain; the steps install it.
+  RUSTUP_TOOLCHAIN: "1.94.1"
+
+jobs:
+  cli:
+    name: operant-rs (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-22.04
+            exact: ""
+            rustflags: ""
+          - target: x86_64-apple-darwin
+            os: macos-15-intel
+            exact: --exact
+            rustflags: ""
+          - target: aarch64-apple-darwin
+            os: macos-15
+            exact: --exact
+            rustflags: ""
+          - target: x86_64-pc-windows-msvc
+            os: windows-2022
+            exact: ""
+            rustflags: -C target-feature=+crt-static
+    defaults:
+      run:
+        shell: bash
+    env:
+      TARGET: ${{ matrix.target }}
+      EXACT: ${{ matrix.exact }}
+      RUSTFLAGS: ${{ matrix.rustflags }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Rust
+        run: rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update
+
+      - name: Test
+        if: matrix.exact != ''
+        run: cargo test --locked --features cli --target "$TARGET"
+
+      - name: Build
+        run: cargo build --release --locked --features cli --target "$TARGET"
+
+      - name: Pack
+        run: |
+          exe=operant-rs
+          if [ "$RUNNER_OS" = Windows ]; then exe=operant-rs.exe; fi
+          python scripts/package_release.py cli "$TARGET" "target/$TARGET/release/$exe" dist
+
+      - name: Run the packed command
+        # EXACT is empty or one option.
+        run: python scripts/smoke_cli.py dist/operant-rs-* ${EXACT:+"$EXACT"}
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: operant-rs-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  npm:
+    name: npm package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      WASM_PACK: "0.14.0"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.11"
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "24"
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --no-self-update \
+            --target wasm32-unknown-unknown
+
+      - name: Install wasm-pack
+        run: cargo install --locked --version "$WASM_PACK" wasm-pack
+
+      - name: Build, pack and run
+        run: |
+          for kind in web nodejs; do
+            scripts/build_npm.sh "$kind" "$PWD/pkg-$kind"
+            python scripts/package_release.py npm "$kind" "pkg-$kind" dist
+            node scripts/smoke_npm.mjs "dist/operantkit-experiment-$kind.tgz"
+          done
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: operantkit-experiment
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: draft release
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/release-')
+    needs: [cli, npm]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Check the files and sum them
+        run: scripts/release_sums.sh dist
+
+      - name: Create the draft
+        run: |
+          gh release create "$TAG" dist/* --draft --verify-tag --title "$TAG" \
+            --notes-file .github/release-notes.md
+
+  actionlint:
+    name: actionlint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: raven-actions/actionlint@3d39aea434753780c3b3d4a1a31c854b4dbf49d7 # v2.2.0

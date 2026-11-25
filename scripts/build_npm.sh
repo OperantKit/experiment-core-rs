@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 target="${1:?TARGET is missing}"
 out="${2:-$PWD/pkg}"
 wasm-pack build --release --target "$target" --out-dir "$out" \
-    --out-name operantkit_experiment -- --features wasm
+    --out-name operantkit_experiment -- --features wasm --locked
 # wasm-pack names the package after the crate.
 node -e '
     const fs = require("fs");
