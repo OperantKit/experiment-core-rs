@@ -1,0 +1,39 @@
+# OKL v1
+# session_name = "session"
+# clock_type = "ManualClock"
+# session_start = 0.0
+# meta:
+#   dsl = "FT 5-s"
+#   decision = "host"
+# events:
+#   response          : id:int operandum:int? device_time:float?
+#   reinforcer_start  : id:int potency:float operandum:int?
+#   reinforcer_end    : id:int operandum:int?
+#   state_change      : from:str to:str
+#   component_change  : from:str to:str
+#   phase_enter       : label:str name:str? time:str? location:str? cue:str?
+#   phase_exit        : label:str
+#   stimulus_on       : stimulus:str
+#   stimulus_off      : stimulus:str
+# ---
+0.0	state_change	IDLE	RUNNING
+1.285478922541462	response	1	-	1.285478922541462
+17.675296511121786	response	2	-	17.675296511121786
+17.675296511121786	reinforcer_start	1	1.0	-
+17.675296511121786	state_change	RUNNING	REINFORCING
+18.175296511121786	reinforcer_end	1	-
+18.175296511121786	state_change	REINFORCING	RUNNING
+18.850564399071814	response	3	-	18.850564399071814
+24.95136197257133	response	4	-	24.95136197257133
+24.95136197257133	reinforcer_start	2	1.0	-
+24.95136197257133	state_change	RUNNING	REINFORCING
+25.45136197257133	reinforcer_end	2	-
+25.45136197257133	state_change	REINFORCING	RUNNING
+25.89653053733231	response	5	-	25.89653053733231
+27.31790983778633	response	6	-	27.31790983778633
+62.54460799276139	response	7	-	62.54460799276139
+62.54460799276139	reinforcer_start	3	1.0	-
+62.54460799276139	state_change	RUNNING	REINFORCING
+63.04460799276139	reinforcer_end	3	-
+63.04460799276139	state_change	REINFORCING	RUNNING
+63.04460799276139	state_change	RUNNING	FINISHED

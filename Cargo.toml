@@ -1,0 +1,20 @@
+[package]
+name = "experiment-core"
+version = "0.0.0"
+edition = "2021"
+description = "Runs one reinforcement session in Rust: session state, exit conditions, a virtual subject and an OKL v1 log."
+license = "MIT"
+readme = "README.md"
+publish = false
+
+[lib]
+name = "experiment_core"
+path = "src/lib.rs"
+
+[dependencies]
+# The engine, at the commit that contingency-py/core builds its wheel from.
+contingency = { git = "https://github.com/OperantKit/contingency-rs", rev = "fb077aae07add9b4e68eb7020fd7491f1dc174d0" }
+session-recorder = { git = "https://github.com/OperantKit/session-recorder-rs", tag = "okl-v1" }
+# `preserve_order`: the key order of a Concurrent spec's components numbers the operanda.
+# `float_roundtrip`: a number in a spec's text reads as the same float as in Python.
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }

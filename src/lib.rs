@@ -1,0 +1,49 @@
+//! Runs one reinforcement session: the session's states, its exit condition, a
+//! virtual subject, and an OKL v1 log of everything that happened.
+//!
+//! The schedule comes as a spec and runs on `contingency`; the log is written
+//! by `session_recorder`. With the same spec, subject, seed and platform the log
+//! is the one that the Python `operant run` command writes.
+//!
+//! ```
+//! use experiment_core::{run_session, ExitCondition, RunOptions, SubjectConfig};
+//! use serde_json::json;
+//!
+//! # fn main() -> Result<(), experiment_core::SessionError> {
+//! let spec = json!({"type": "FR", "params": {"n": 3}});
+//! let subject = SubjectConfig { rate_hz: 5.0, seed: 1 };
+//! let mut log = Vec::new();
+//! run_session(
+//!     &spec,
+//!     ExitCondition::ReinforcementCount(5),
+//!     &subject,
+//!     &RunOptions::default(),
+//!     &mut log,
+//! )?;
+//! assert!(log.starts_with(b"# OKL v1\n"));
+//! # Ok(())
+//! # }
+//! ```
+
+#![forbid(unsafe_code)]
+#![warn(missing_docs)]
+
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;
+
+mod delay;
+mod drive;
+mod error;
+mod exit;
+mod runner;
+mod session;
+mod virtual_subject;
+
+pub use delay::DelayFunction;
+pub use drive::{run_session, run_virtual, RunOptions, VirtualOperanda};
+pub use error::SessionError;
+pub use exit::ExitCondition;
+pub use runner::SessionRunner;
+pub use session::Session;
+pub use virtual_subject::{ManualClock, MultiVirtualSubject, SubjectConfig, VirtualSubject};
