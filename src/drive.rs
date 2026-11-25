@@ -94,11 +94,34 @@ pub fn run_virtual<S: EventSink>(
     reinforcer_duration: f64,
     max_steps: u64,
 ) -> Result<(), SessionError> {
+    run_until(
+        runner,
+        operanda,
+        clock,
+        reinforcer_duration,
+        max_steps,
+        None,
+    )
+}
+
+/// [`run_virtual`] that stops, finished or not, at the first step from
+/// `ceiling` on.
+pub(crate) fn run_until<S: EventSink>(
+    runner: &mut SessionRunner<S>,
+    operanda: &mut VirtualOperanda,
+    clock: &mut ManualClock,
+    reinforcer_duration: f64,
+    max_steps: u64,
+    ceiling: Option<f64>,
+) -> Result<(), SessionError> {
     check_duration(reinforcer_duration)?;
     let concurrent = runner.is_concurrent();
     let mut steps = 0;
     while !runner.is_finished() && steps < max_steps {
         steps += 1;
+        if ceiling.is_some_and(|at| clock.now() >= at) {
+            break;
+        }
         if runner.is_reinforcing() {
             clock.advance(reinforcer_duration);
             operanda.freeze_for_reinforcer(reinforcer_duration);
@@ -119,11 +142,10 @@ pub fn run_virtual<S: EventSink>(
             }
         }
     }
-    if runner.is_finished() {
-        Ok(())
-    } else {
-        Err(SessionError::NotFinished { max_steps })
+    if steps >= max_steps && !runner.is_finished() {
+        return Err(SessionError::NotFinished { max_steps });
     }
+    Ok(())
 }
 
 /// Settings of [`run_session`] and [`run_phases`](crate::run_phases).
@@ -135,17 +157,21 @@ pub struct RunOptions {
     pub reinforcer_duration: f64,
     /// Give up after this many steps (in a phase).
     pub max_steps: u64,
+    /// Stop the run at the first step from this many seconds after its start
+    /// on. The log then ends there, without `FINISHED`.
+    pub max_duration: Option<f64>,
     /// The header's `meta:` section, in this order.
     pub meta: Vec<(String, MetaValue)>,
 }
 
 impl Default for RunOptions {
-    /// Name `session`, 0.5 s, 1,000,000 steps, no meta.
+    /// Name `session`, 0.5 s, 1,000,000 steps, no ceiling, no meta.
     fn default() -> Self {
         RunOptions {
             session_name: "session".to_string(),
             reinforcer_duration: 0.5,
             max_steps: 1_000_000,
+            max_duration: None,
             meta: Vec::new(),
         }
     }
@@ -172,13 +198,19 @@ pub fn run_session<W: Write>(
 
     let mut runner = SessionRunner::from_session(session, log);
     runner.start(start)?;
-    run_virtual(
+    run_until(
         &mut runner,
         &mut operanda,
         &mut clock,
         options.reinforcer_duration,
         options.max_steps,
+        ceiling(options, start),
     )
+}
+
+/// The clock time at which a run that began at `start` stops.
+pub(crate) fn ceiling(options: &RunOptions, start: f64) -> Option<f64> {
+    options.max_duration.map(|seconds| start + seconds)
 }
 
 /// A log whose header is written.

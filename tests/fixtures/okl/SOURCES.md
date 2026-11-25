@@ -15,5 +15,7 @@ changes. The subjects are simulated with fixed seeds; no recorded data is used.
 | `vr5.txt` | a seeded VR |
 | `ext.txt` | no reinforcers |
 | `ft.txt` | a time schedule whose reinforcers start at a response |
+| `cut.txt` | default rate and seed, a quoted name, a longer reinforcer, cut by the time ceiling |
+| `lines.txt` | a program of several lines with declarations; concurrent VI FR with a changeover delay |
 | `phases.txt` | three phases with a context name each, two of them with a stimulus |
 | `phases_conc.txt` | three concurrent phases; one responder per component goes on |

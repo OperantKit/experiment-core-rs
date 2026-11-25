@@ -1,0 +1,65 @@
+# OKL v1
+# session_name = "cut \"short\""
+# clock_type = "ManualClock"
+# session_start = 0.0
+# meta:
+#   dsl = "VI 10-s @algorithm(\"fleshler-hoffman\", seed=4)"
+#   decision = "host"
+# events:
+#   response          : id:int operandum:int? device_time:float?
+#   reinforcer_start  : id:int potency:float operandum:int?
+#   reinforcer_end    : id:int operandum:int?
+#   state_change      : from:str to:str
+#   component_change  : from:str to:str
+#   phase_enter       : label:str name:str? time:str? location:str? cue:str?
+#   phase_exit        : label:str
+#   stimulus_on       : stimulus:str
+#   stimulus_off      : stimulus:str
+# ---
+0.0	state_change	IDLE	RUNNING
+1.8606071110652234	response	1	-	1.8606071110652234
+1.8606071110652234	reinforcer_start	1	1.0	-
+1.8606071110652234	state_change	RUNNING	REINFORCING
+3.8606071110652236	reinforcer_end	1	-
+3.8606071110652236	state_change	REINFORCING	RUNNING
+5.279236264036985	response	2	-	5.279236264036985
+5.824949409578578	response	3	-	5.824949409578578
+6.124591721792393	response	4	-	6.124591721792393
+6.840546471559543	response	5	-	6.840546471559543
+7.35962965776146	response	6	-	7.35962965776146
+8.891174505356144	response	7	-	8.891174505356144
+9.252593148693995	response	8	-	9.252593148693995
+9.899996618247297	response	9	-	9.899996618247297
+10.775582257125988	response	10	-	10.775582257125988
+13.162776725448648	response	11	-	13.162776725448648
+13.865341827367981	response	12	-	13.865341827367981
+14.196401719346236	response	13	-	14.196401719346236
+15.606186652841014	response	14	-	15.606186652841014
+16.569487749939547	response	15	-	16.569487749939547
+16.857845172205273	response	16	-	16.857845172205273
+19.26297536971845	response	17	-	19.26297536971845
+23.32497720478463	response	18	-	23.32497720478463
+23.32497720478463	reinforcer_start	2	1.0	-
+23.32497720478463	state_change	RUNNING	REINFORCING
+25.32497720478463	reinforcer_end	2	-
+25.32497720478463	state_change	REINFORCING	RUNNING
+26.986852413076974	response	19	-	26.986852413076974
+26.986852413076974	reinforcer_start	3	1.0	-
+26.986852413076974	state_change	RUNNING	REINFORCING
+28.986852413076974	reinforcer_end	3	-
+28.986852413076974	state_change	REINFORCING	RUNNING
+31.31133502059574	response	20	-	31.31133502059574
+31.682612593438463	response	21	-	31.682612593438463
+32.99132295291031	response	22	-	32.99132295291031
+35.28235788623225	response	23	-	35.28235788623225
+35.28235788623225	reinforcer_start	4	1.0	-
+35.28235788623225	state_change	RUNNING	REINFORCING
+37.28235788623225	reinforcer_end	4	-
+37.28235788623225	state_change	REINFORCING	RUNNING
+38.434320104551354	response	24	-	38.434320104551354
+39.07324943078137	response	25	-	39.07324943078137
+39.17938937018694	response	26	-	39.17938937018694
+39.74885421326865	response	27	-	39.74885421326865
+40.692739634136025	response	28	-	40.692739634136025
+40.692739634136025	reinforcer_start	5	1.0	-
+40.692739634136025	state_change	RUNNING	REINFORCING

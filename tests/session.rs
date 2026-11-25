@@ -180,6 +180,44 @@ fn a_session_that_does_not_finish_is_an_error() {
 }
 
 #[test]
+fn a_run_past_the_ceiling_stops_without_finishing() {
+    let subject = SubjectConfig {
+        rate_hz: 1.0,
+        seed: 1,
+    };
+    let exit = ExitCondition::ReinforcementCount(1000);
+    let log = |max_duration, max_steps| {
+        let opts = RunOptions {
+            max_duration,
+            max_steps,
+            ..RunOptions::default()
+        };
+        let mut out = Vec::new();
+        let result = run_session(&fr(1), exit, &subject, &opts, &mut out);
+        (String::from_utf8(out).unwrap(), result)
+    };
+    let (text, result) = log(Some(20.0), 1_000_000);
+    result.unwrap();
+    assert!(!text.contains("FINISHED"));
+    let last: f64 = text
+        .lines()
+        .last()
+        .and_then(|l| l.split('\t').next())
+        .unwrap()
+        .parse()
+        .unwrap();
+    assert!((20.0..40.0).contains(&last), "{last}");
+    // The log is the beginning of the one without a ceiling.
+    assert!(log(None, 1_000_000).0.starts_with(&text));
+    // A step limit that is reached is an error whichever comes first.
+    assert!(log(Some(20.0), 3).1.is_err());
+    // At once: the header and the start only.
+    let (text, result) = log(Some(0.0), 1_000_000);
+    result.unwrap();
+    assert!(text.ends_with("state_change\tIDLE\tRUNNING\n"), "{text}");
+}
+
+#[test]
 fn a_bad_input_writes_nothing() {
     let good = SubjectConfig {
         rate_hz: 1.0,

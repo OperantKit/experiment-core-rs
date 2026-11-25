@@ -24,9 +24,15 @@ trap 'rm -rf "$work"' EXIT
 
 # regen NAME RATE SEED EXIT_FLAG EXIT_VALUE SCHEDULE
 regen() {
-    "$operant" run --schedule "$6" "$4" "$5" --virtual-rate-hz "$2" --seed "$3" \
-        --output "$work/$1.txt"
-    mv "$work/$1.txt" "tests/fixtures/okl/$1.txt"
+    write "$1" --schedule "$6" "$4" "$5" --virtual-rate-hz "$2" --seed "$3"
+}
+
+# write NAME OPTION...
+write() {
+    local name="$1"
+    shift
+    "$operant" run "$@" --output "$work/$name.txt"
+    mv "$work/$name.txt" "tests/fixtures/okl/$name.txt"
 }
 
 regen fr3 5.0 1 --exit-reinforcers 5 'FR3'
@@ -37,6 +43,11 @@ regen fi10 2.0 5 --exit-reinforcers 10 'FI 10-s'
 regen vr5 3.0 10 --exit-reinforcers 20 'VR 5 @algorithm("fleshler-hoffman", seed=9)'
 regen ext 1.0 6 --exit-time 60 'EXT'
 regen ft 0.2 8 --exit-reinforcers 3 'FT 5-s'
+write cut --schedule 'VI 10-s @algorithm("fleshler-hoffman", seed=4)' --exit-reinforcers 50 \
+    --name 'cut "short"' --reinforcer-duration 2 --max-duration 40 --poll-interval 0.01
+regen lines 2 3 --exit-time 60 '@algorithm("fleshler-hoffman", seed=5)
+LH = 2-s
+Conc(VI 10-s, FR 5, COD=1-s)'
 
 for name in phases phases_conc; do
     "$python" scripts/phases_reference.py "$name" "$work/$name.txt"

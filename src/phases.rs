@@ -1,4 +1,4 @@
-use crate::drive::{check_duration, run_virtual, write_header, RunOptions, VirtualOperanda};
+use crate::drive::{ceiling, check_duration, run_until, write_header, RunOptions, VirtualOperanda};
 use crate::error::SessionError;
 use crate::exit::ExitCondition;
 use crate::runner::SessionRunner;
@@ -29,7 +29,8 @@ pub struct Phase {
 /// Each phase is a new session: responses and reinforcers are numbered from 1
 /// and the schedule starts fresh. The subject and the clock go on, so all
 /// phases need the same operanda: none of them `Concurrent`, or all of them
-/// with the same number of components. `options.max_steps` is per phase.
+/// with the same number of components. `options.max_steps` is per phase;
+/// `options.max_duration` counts from the start of the first.
 ///
 /// The records of a phase are `phase_enter`, `stimulus_on` for each stimulus,
 /// the session, `stimulus_off` for each stimulus in the same order, and
@@ -48,6 +49,7 @@ pub fn run_phases<W: Write>(
         .ok_or_else(|| SessionError::Config("there are no phases".into()))?;
     let mut operanda = VirtualOperanda::for_session(subject, first)?;
     let mut clock = ManualClock::default();
+    let ceiling = ceiling(options, clock.now());
     let mut log = write_header(options, clock.now(), out)?;
 
     for (phase, session) in phases.iter().zip(sessions) {
@@ -62,13 +64,17 @@ pub fn run_phases<W: Write>(
         }
         let mut runner = SessionRunner::from_session(session, log);
         runner.start(start)?;
-        run_virtual(
+        run_until(
             &mut runner,
             &mut operanda,
             &mut clock,
             options.reinforcer_duration,
             options.max_steps,
+            ceiling,
         )?;
+        if !runner.is_finished() {
+            return Ok(());
+        }
         log = runner.into_sink();
         let end = clock.now();
         for stimulus in &phase.stimuli {

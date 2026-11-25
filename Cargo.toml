@@ -11,9 +11,19 @@ publish = false
 name = "experiment_core"
 path = "src/lib.rs"
 
+[[bin]]
+name = "operant-rs"
+path = "src/bin/operant_rs.rs"
+required-features = ["cli"]
+
+[features]
+# The `operant-rs` command, which reads contingency-dsl text.
+cli = ["dep:clap", "contingency/dsl"]
+
 [dependencies]
-# The engine, at the commit that contingency-py/core builds its wheel from.
-contingency = { git = "https://github.com/OperantKit/contingency-rs", rev = "fb077aae07add9b4e68eb7020fd7491f1dc174d0" }
+# At a commit that has `dsl::spec_from_dsl_str` and `dsl::check_annotations`.
+contingency = { git = "https://github.com/OperantKit/contingency-rs", rev = "6064acb077d86fbb00f7af0b594740d293a884f2" }
+clap = { version = "4", features = ["derive"], optional = true }
 session-recorder = { git = "https://github.com/OperantKit/session-recorder-rs", tag = "okl-v1" }
 # `preserve_order`: the key order of a Concurrent spec's components numbers the operanda.
 # `float_roundtrip`: a number in a spec's text reads as the same float as in Python.

@@ -190,3 +190,30 @@ fn the_phases_share_their_operanda() {
         assert!(error.to_string().contains("\"b\""), "{error}");
     }
 }
+
+/// The ceiling counts from the start of the run, not of a phase.
+#[test]
+fn the_ceiling_ends_the_log_within_a_phase() {
+    let options = RunOptions {
+        max_duration: Some(15.0),
+        ..RunOptions::default()
+    };
+    let exit = ExitCondition::TimeLimit(10.0);
+    let phases = ["a", "b", "c"].map(|label| phase(label, fr(2), exit));
+    let (log, result) = run(&phases, &SUBJECT, &options);
+    result.unwrap();
+    let log = read_str(&log, OnUnknown::Error).unwrap();
+    let markers: Vec<_> = log
+        .phase_markers
+        .iter()
+        .map(|m| (m.kind, m.label.as_str()))
+        .collect();
+    assert_eq!(
+        markers,
+        [
+            (PhaseKind::Enter, "a"),
+            (PhaseKind::Exit, "a"),
+            (PhaseKind::Enter, "b"),
+        ]
+    );
+}

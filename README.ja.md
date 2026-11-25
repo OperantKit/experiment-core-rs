@@ -3,7 +3,8 @@
 :gb: [English README](README.md)
 
 強化のセッションを Rust で進める。セッションの状態、終了条件、仮想被験体、フェーズとその間の
-刺激、起きたこと全部の OKL v1 の記録を持つ。
+刺激、起きたこと全部の OKL v1 の記録を持つ。コマンド `operant-rs` は、
+[contingency-dsl](https://github.com/OperantKit/contingency-dsl) の文字列からセッションを、Python なしで進める。
 
 スケジュールは spec で渡し、
 [contingency-rs](https://github.com/OperantKit/contingency-rs) の上で動く。記録は
@@ -79,6 +80,26 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 `handle_response`（または `handle_response_on`）・`handle_tick`・`end_reinforcement` を呼ぶ。
 出来事は全部、任意の `session_recorder::EventSink` に渡される。
 
+## コマンド `operant-rs`
+
+```bash
+cargo install --git https://github.com/OperantKit/experiment-core-rs --features cli
+operant-rs run --schedule "FR3" --exit-reinforcers 5 --virtual-rate-hz 5.0 --seed 1 \
+    --output fr3.txt
+```
+
+`run` は、`operant run` が仮想被験体について持つ引数を受け取り、同じ記録を書く: `--schedule`・
+`--output`・`--name`・`--exit-reinforcers` か `--exit-time`・`--virtual-rate-hz`・`--seed`・
+`--reinforcer-duration`・`--max-steps`・`--max-duration`・`--poll-interval`（効果なし）。
+`--schedule-file` は、スケジュールをファイルから読む（改行は LF か CRLF）。既定値は `operant-rs run --help` に出る。
+
+スケジュールは contingency-dsl のプログラム 1 つで、`let` と宣言を含められる（宣言だけだと誤りになる）。VI・VR・VT の値は、
+`@algorithm(seed=...)` で seed を決めない限り乱数になる。`--seed` は被験体だけの seed。
+
+終了コード: 0 はセッションが終わったとき（`--max-duration` で終わったときも）。1 は、歩数の上限までに
+終わらなかったか、記録を書けなかったとき（空でないファイルには書かない）。2 は、引数かスケジュールが
+誤っているときで、記録は書かない。
+
 ## セッションの進み方
 
 - 終了条件は、スケジュールを進める前に見る。
@@ -107,8 +128,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ## Python のパッケージと同じ点
 
-テストで確かめていること: 8 つのセッション（FR、seed つきの VI、切り替え遅延つきの並立 VI VI、
+テストで確かめていること: 10 のセッション（FR、seed つきの VI 2 つ、切り替え遅延つきの並立 VI VI と並立 VI FR、
 FT 2 つ、FI、seed つきの VR、EXT）で、記録が `operant run` の書いた物とバイト単位で一致する。
+`operant-rs` は 10 個全部、ライブラリは 8 個を書く。
 `scripts/regen_okl_fixtures.sh` は、インストール済みの Python のコマンドでそのファイルを書き直し、
 変わったら失敗する。
 
@@ -116,17 +138,25 @@ FT 2 つ、FI、seed つきの VR、EXT）で、記録が `operant run` の書�
 公開の部品を並べる。その 2 つの記録（VI のあと EXT 2 つ、並立のフェーズ 3 つ）も同じように比べている。
 
 反応間時間の対数と potency の指数は実行環境の数学ライブラリを使うので、末尾の桁は CPU で変わりうる。
-Python の記録は macOS の arm64 で書いた物。x86_64 向けに build しても 10 の記録は全部一致するが、
+Python の記録は macOS の arm64 で書いた物。x86_64 向けに build しても 12 の記録は全部一致するが、
 ほかのセッションでは、1 未満の potency の末尾の桁が違うことがある。
 
 ## 違う点
 
 | 場面 | Python | この crate |
 |---|---|---|
-| スケジュール | オブジェクト、`operant run` では DSL の文字列 | spec |
+| スケジュール | オブジェクト、`operant run` では DSL の文字列 | spec、`operant-rs run` では DSL の文字列 |
 | 被験体 | 複数のモデル | ポアソンの反応源だけ |
 | 0 以下の反応率 | `VirtualSubject` は受け付ける | 誤りになる |
 | seed | 任意の整数 | 符号なし 64 ビット |
+| serial のバックエンド・`--decision` | `operant run` にある | 含まない |
+| `let` | `operant run` では誤りになる | 受け付ける |
+| contingency-dsl-rs が拒むプログラムの一部（`FRCO=0`、`count` の無い `Interpolate` など） | `operant run` は受け付ける | 誤りになる |
+| contingency-dsl-py が拒むプログラムの一部（`Pctl(IRT, 0)`、引用符の無い `@species(x)` など） | 誤りになる | 受け付ける |
+| 2^53 を超える `@algorithm` の seed | 浮動小数に丸める | 符号つき 64 ビットまで正確 |
+| 有限でない、または負だと意味を持たない引数の値 | 受け付ける物と、セッションの途中で失敗する物がある | 誤りになる |
+| 引数の省略形、同じ引数の繰り返し | 受け付ける | 誤りになる |
+| 反応の時点で失敗したセッション | その反応は記録に無い | その反応が最後の行になる |
 | 強化子の提示中の時間の刻み | メモリにある開始の出来事の時刻を書き換えることがある（記録済みの行は変わらない） | 何も起きない |
 | 強化率・行動モメンタム・観測の写し | `Session` にある | 含まない |
 
@@ -136,6 +166,7 @@ Python の記録は macOS の arm64 で書いた物。x86_64 向けに build し
 
 ```bash
 cargo test
+cargo test --features cli   # コマンド operant-rs のテストも含む
 ```
 
 ## ライセンス

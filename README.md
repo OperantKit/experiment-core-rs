@@ -4,7 +4,9 @@
 
 Runs reinforcement sessions in Rust: the states of a session, its exit
 condition, a virtual subject, phases with their stimuli, and an OKL v1 log of
-everything that happened.
+everything that happened. The command `operant-rs` runs a session from
+[contingency-dsl](https://github.com/OperantKit/contingency-dsl) text, without
+Python.
 
 The schedule comes as a spec and runs on
 [contingency-rs](https://github.com/OperantKit/contingency-rs); the log is
@@ -82,6 +84,29 @@ To respond from something other than the virtual subject, drive a
 `handle_response_on`), `handle_tick` and `end_reinforcement`. It hands every
 event to any `session_recorder::EventSink`.
 
+## The `operant-rs` command
+
+```bash
+cargo install --git https://github.com/OperantKit/experiment-core-rs --features cli
+operant-rs run --schedule "FR3" --exit-reinforcers 5 --virtual-rate-hz 5.0 --seed 1 \
+    --output fr3.txt
+```
+
+`run` takes the options that `operant run` has for its virtual subject and
+writes the same log: `--schedule`, `--output`, `--name`, `--exit-reinforcers` or
+`--exit-time`, `--virtual-rate-hz`, `--seed`, `--reinforcer-duration`,
+`--max-steps`, `--max-duration` and `--poll-interval` (no effect). `--schedule-file`
+reads the schedule from a file (LF or CRLF line ends) instead. `operant-rs run --help` has the defaults.
+
+The schedule is one contingency-dsl program, with `let` bindings and
+declarations if it has them; declarations alone are an error. Its VI, VR and VT values are random unless
+`@algorithm(seed=...)` seeds them; `--seed` seeds the subject only.
+
+Exit status: 0 when the session ended, also by `--max-duration`; 1 when it did
+not end within the steps or the log could not be written (a file that is not
+empty is never written to); 2 when an argument or the schedule is wrong, in
+which case no log is written.
+
 ## How a session goes
 
 - The exit condition is checked before the schedule is stepped.
@@ -114,9 +139,9 @@ what `operant run` does with its virtual subject.
 
 ## What it shares with the Python packages
 
-Checked by the tests: for eight sessions (FR, seeded VI, concurrent VI VI with a changeover
-delay, FT twice, FI, seeded VR, EXT) the log equals, byte for byte, the one that
-`operant run` wrote. `scripts/regen_okl_fixtures.sh` writes those files again
+Checked by the tests: for ten sessions (FR, seeded VI twice, concurrent VI VI and VI FR with a
+changeover delay, FT twice, FI, seeded VR, EXT) the log equals, byte for byte, the one that
+`operant run` wrote; `operant-rs` writes all ten, the library eight. `scripts/regen_okl_fixtures.sh` writes those files again
 with the installed Python command and fails if one changes.
 
 No Python command runs phases, so `scripts/phases_reference.py` puts the public
@@ -125,17 +150,25 @@ phases; three concurrent phases) are compared in the same way.
 
 The logarithm of the response times and the exponential of the potency come from
 the platform's math library, so the last digit can depend on the CPU. The Python
-logs come from macOS on arm64. A build for x86_64 reproduces all ten logs too,
+logs come from macOS on arm64. A build for x86_64 reproduces all twelve logs too,
 but in other sessions a potency below 1 can differ from them in its last digit.
 
 ## Where it differs
 
 | Case | Python | This crate |
 |---|---|---|
-| Schedule | an object, or a DSL text in `operant run` | a spec |
+| Schedule | an object, or a DSL text in `operant run` | a spec, or a DSL text in `operant-rs run` |
 | Subjects | several models | the Poisson responder |
 | A response rate that is not above 0 | accepted by `VirtualSubject` | an error |
 | Seeds | any integer | unsigned 64-bit |
+| Serial backend, `--decision` | in `operant run` | not included |
+| `let` bindings | an error in `operant run` | accepted |
+| Some programs that contingency-dsl-rs rejects, for example `FRCO=0` or `Interpolate` without `count` | accepted by `operant run` | an error |
+| Some programs that contingency-dsl-py rejects, for example `Pctl(IRT, 0)` or `@species(x)` without quotes | an error | accepted |
+| A seed of `@algorithm` above 2^53 | rounded to a float | exact, up to 64 bits signed |
+| Option values that are not finite or are negative where that has no meaning | some are accepted, some fail in the session | an error |
+| Abbreviated options, an option given twice | accepted | an error |
+| A session that fails at a response | the response is not in the log | it is the last line |
 | A tick while a reinforcer is delivered | may restamp the start event kept in memory, not the line already logged | no effect |
 | Rates, momentum and the observation snapshot | on `Session` | not included |
 
@@ -145,6 +178,7 @@ Similarity between contexts, renewal indices and real apparatus are not included
 
 ```bash
 cargo test
+cargo test --features cli   # also the operant-rs command
 ```
 
 ## License
