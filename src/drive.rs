@@ -126,14 +126,14 @@ pub fn run_virtual<S: EventSink>(
     }
 }
 
-/// Settings of [`run_session`].
+/// Settings of [`run_session`] and [`run_phases`](crate::run_phases).
 #[derive(Clone, Debug, PartialEq)]
 pub struct RunOptions {
     /// Name in the header of the log.
     pub session_name: String,
     /// Duration of a reinforcer in seconds.
     pub reinforcer_duration: f64,
-    /// Give up after this many steps.
+    /// Give up after this many steps (in a phase).
     pub max_steps: u64,
     /// The header's `meta:` section, in this order.
     pub meta: Vec<(String, MetaValue)>,
@@ -168,11 +168,7 @@ pub fn run_session<W: Write>(
     let mut operanda = VirtualOperanda::for_session(subject, &session)?;
     let mut clock = ManualClock::default();
     let start = clock.now();
-
-    let mut meta = SessionMeta::new(options.session_name.as_str(), "ManualClock", start);
-    meta.metadata = options.meta.clone();
-    let mut log = OklWriter::new(out);
-    log.write_header(&meta)?;
+    let log = write_header(options, start, out)?;
 
     let mut runner = SessionRunner::from_session(session, log);
     runner.start(start)?;
@@ -185,7 +181,20 @@ pub fn run_session<W: Write>(
     )
 }
 
-fn check_duration(seconds: f64) -> Result<(), SessionError> {
+/// A log whose header is written.
+pub(crate) fn write_header<W: Write>(
+    options: &RunOptions,
+    start: f64,
+    out: W,
+) -> Result<OklWriter<W>, SessionError> {
+    let mut meta = SessionMeta::new(options.session_name.as_str(), "ManualClock", start);
+    meta.metadata = options.meta.clone();
+    let mut log = OklWriter::new(out);
+    log.write_header(&meta)?;
+    Ok(log)
+}
+
+pub(crate) fn check_duration(seconds: f64) -> Result<(), SessionError> {
     if seconds.is_finite() && seconds >= 0.0 {
         return Ok(());
     }

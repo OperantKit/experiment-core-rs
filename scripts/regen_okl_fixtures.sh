@@ -1,15 +1,21 @@
 #!/usr/bin/env bash
-# Writes tests/fixtures/okl/ again with the Python `operant` command and fails
-# if a file changes.
+# Writes tests/fixtures/okl/ again with the Python packages and fails if a file
+# changes.
 #
-# Needs `operant` (operantkit-cli) on PATH, or its path in OPERANT. Compares
-# with the git index, so stage or commit the fixtures first.
+# Needs `operant` (operantkit-cli) on PATH, or its path in OPERANT, and a Python
+# that has its packages as `python3`, or its path in PYTHON. Compares with the
+# git index, so stage or commit the fixtures first.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 operant="${OPERANT:-operant}"
+python="${PYTHON:-python3}"
 if ! command -v "$operant" >/dev/null; then
     echo "operant not found; put it on PATH or set OPERANT" >&2
+    exit 1
+fi
+if ! "$python" -c 'import contingency, experiment_io, session_runner' 2>/dev/null; then
+    echo "$python does not have the packages; set PYTHON" >&2
     exit 1
 fi
 
@@ -31,6 +37,11 @@ regen fi10 2.0 5 --exit-reinforcers 10 'FI 10-s'
 regen vr5 3.0 10 --exit-reinforcers 20 'VR 5 @algorithm("fleshler-hoffman", seed=9)'
 regen ext 1.0 6 --exit-time 60 'EXT'
 regen ft 0.2 8 --exit-reinforcers 3 'FT 5-s'
+
+for name in phases phases_conc; do
+    "$python" scripts/phases_reference.py "$name" "$work/$name.txt"
+    mv "$work/$name.txt" "tests/fixtures/okl/$name.txt"
+done
 
 untracked="$(git ls-files --others --exclude-standard -- tests/fixtures/okl)"
 if [ -n "$untracked" ]; then

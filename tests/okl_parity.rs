@@ -1,8 +1,9 @@
-//! The logs in `tests/fixtures/okl/` were written by the Python `operant run`
-//! command; `scripts/regen_okl_fixtures.sh` has the commands. Each test runs the same
-//! session here and compares the bytes.
+//! The logs in `tests/fixtures/okl/` were written in Python: those of one phase by
+//! the `operant run` command, the others by `scripts/phases_reference.py`.
+//! `scripts/regen_okl_fixtures.sh` has the commands. Each test runs the same
+//! sessions here and compares the bytes.
 
-use experiment_core::{run_session, ExitCondition, RunOptions, SubjectConfig};
+use experiment_core::{run_phases, run_session, ExitCondition, Phase, RunOptions, SubjectConfig};
 use serde_json::{json, Value};
 use session_recorder::Value as Meta;
 
@@ -39,10 +40,13 @@ fn check(case: Case) {
         &mut out,
     )
     .unwrap();
+    compare(case.name, out);
+}
+
+fn compare(name: &str, out: Vec<u8>) {
     let path = format!(
-        "{}/tests/fixtures/okl/{}.txt",
-        env!("CARGO_MANIFEST_DIR"),
-        case.name
+        "{}/tests/fixtures/okl/{name}.txt",
+        env!("CARGO_MANIFEST_DIR")
     );
     let expected = std::fs::read(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
     if out == expected {
@@ -53,11 +57,10 @@ fn check(case: Case) {
         String::from_utf8(expected).unwrap(),
     );
     for (i, (g, w)) in got.lines().zip(want.lines()).enumerate() {
-        assert_eq!(g, w, "{}: line {}", case.name, i + 1);
+        assert_eq!(g, w, "{name}: line {}", i + 1);
     }
     panic!(
-        "{}: {} lines here, {} in the fixture",
-        case.name,
+        "{name}: {} lines here, {} in the fixture",
         got.lines().count(),
         want.lines().count()
     );
@@ -166,4 +169,106 @@ fn ft() {
         rate_hz: 0.2,
         seed: 8,
     });
+}
+
+fn check_phases(name: &str, session_name: &str, subject: SubjectConfig, phases: &[Phase]) {
+    let options = RunOptions {
+        session_name: session_name.to_string(),
+        meta: vec![("decision".to_string(), Meta::Str("host".to_string()))],
+        ..RunOptions::default()
+    };
+    let mut out = Vec::new();
+    run_phases(phases, &subject, &options, &mut out).unwrap();
+    compare(name, out);
+}
+
+fn vi(mean: f64, seed: u64) -> Value {
+    json!({"type": "VI", "params": {"mean_interval": mean, "seed": seed}})
+}
+
+fn ext_spec() -> Value {
+    json!({"type": "EXT", "params": {}})
+}
+
+fn conc_spec(c0: Value, c1: Value, cod: f64) -> Value {
+    json!({"type": "Concurrent", "params": {
+        "components": {"c0": c0, "c1": c1},
+        "cod": cod,
+        "frco": 0,
+    }})
+}
+
+#[test]
+fn phases() {
+    let subject = SubjectConfig {
+        rate_hz: 1.0,
+        seed: 2,
+    };
+    let houselight = || vec!["houselight".to_string()];
+    check_phases(
+        "phases",
+        "aba",
+        subject,
+        &[
+            Phase {
+                label: "acquisition".into(),
+                context: Some("A".into()),
+                stimuli: houselight(),
+                spec: vi(10.0, 7),
+                exit: ExitCondition::ReinforcementCount(5),
+            },
+            Phase {
+                label: "extinction".into(),
+                context: Some("B".into()),
+                stimuli: vec![],
+                spec: ext_spec(),
+                exit: ExitCondition::TimeLimit(60.0),
+            },
+            Phase {
+                label: "test".into(),
+                context: Some("A".into()),
+                stimuli: houselight(),
+                spec: ext_spec(),
+                exit: ExitCondition::TimeLimit(30.0),
+            },
+        ],
+    );
+}
+
+/// One responder per component goes on into the next phase, and stimuli are
+/// listed in order.
+#[test]
+fn phases_conc() {
+    let subject = SubjectConfig {
+        rate_hz: 0.5,
+        seed: 4,
+    };
+    check_phases(
+        "phases_conc",
+        "conc_phases",
+        subject,
+        &[
+            Phase {
+                label: "baseline".into(),
+                context: Some("A".into()),
+                stimuli: vec!["houselight".into(), "left key red".into()],
+                spec: conc_spec(vi(10.0, 3), vi(20.0, 4), 2.0),
+                exit: ExitCondition::ReinforcementCount(6),
+            },
+            Phase {
+                label: "reversal".into(),
+                context: Some("A".into()),
+                stimuli: vec!["houselight".into()],
+                spec: conc_spec(vi(20.0, 5), vi(10.0, 6), 2.0),
+                exit: ExitCondition::TimeLimit(60.0),
+            },
+            Phase {
+                label: "extinction".into(),
+                context: None,
+                stimuli: vec![],
+                spec: conc_spec(ext_spec(), ext_spec(), 0.0),
+                exit: ExitCondition::TimeLimit(20.0),
+            },
+        ],
+    );
 }

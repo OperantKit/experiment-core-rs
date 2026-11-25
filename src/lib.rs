@@ -1,5 +1,6 @@
-//! Runs one reinforcement session: the session's states, its exit condition, a
-//! virtual subject, and an OKL v1 log of everything that happened.
+//! Runs reinforcement sessions: the states of a session, its exit condition, a
+//! virtual subject, phases with their stimuli, and an OKL v1 log of everything
+//! that happened.
 //!
 //! The schedule comes as a spec and runs on `contingency`; the log is written
 //! by `session_recorder`. With the same spec, subject, seed and platform the log
@@ -36,6 +37,7 @@ mod delay;
 mod drive;
 mod error;
 mod exit;
+mod phases;
 mod runner;
 mod session;
 mod virtual_subject;
@@ -44,6 +46,7 @@ pub use delay::DelayFunction;
 pub use drive::{run_session, run_virtual, RunOptions, VirtualOperanda};
 pub use error::SessionError;
 pub use exit::ExitCondition;
+pub use phases::{run_phases, Phase};
 pub use runner::SessionRunner;
 pub use session::Session;
 pub use virtual_subject::{ManualClock, MultiVirtualSubject, SubjectConfig, VirtualSubject};

@@ -2,7 +2,7 @@
 name = "experiment-core"
 version = "0.0.0"
 edition = "2021"
-description = "Runs one reinforcement session in Rust: session state, exit conditions, a virtual subject and an OKL v1 log."
+description = "Runs reinforcement sessions in Rust: session state, exit conditions, a virtual subject, phases with stimuli and an OKL v1 log."
 license = "MIT"
 readme = "README.md"
 publish = false

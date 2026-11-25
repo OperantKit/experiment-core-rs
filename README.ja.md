@@ -2,13 +2,13 @@
 
 :gb: [English README](README.md)
 
-強化のセッション 1 回を Rust で進める。セッションの状態、終了条件、仮想被験体、
-起きたこと全部の OKL v1 の記録を持つ。
+強化のセッションを Rust で進める。セッションの状態、終了条件、仮想被験体、フェーズとその間の
+刺激、起きたこと全部の OKL v1 の記録を持つ。
 
 スケジュールは spec で渡し、
 [contingency-rs](https://github.com/OperantKit/contingency-rs) の上で動く。記録は
 [session-recorder-rs](https://github.com/OperantKit/session-recorder-rs) が書く。
-spec・被験体・seed・実行環境が同じなら、記録は Python の
+spec・被験体・seed・実行環境が同じなら、セッション 1 回の記録は Python の
 [operantkit-cli](https://github.com/OperantKit/operantkit-cli) の `operant run` が書く物と
 同じになる。
 
@@ -41,6 +41,40 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
+複数のフェーズを 1 つの記録に書く。フェーズの間ついている刺激も渡す:
+
+```rust,no_run
+use experiment_core::{run_phases, ExitCondition, Phase, RunOptions, SubjectConfig};
+use serde_json::json;
+use std::{fs::File, io::BufWriter};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let phases = [
+        Phase {
+            label: "acquisition".into(),
+            context: Some("A".into()),
+            stimuli: vec!["houselight".into()],
+            spec: json!({"type": "VI", "params": {"mean_interval": 10.0, "seed": 7}}),
+            exit: ExitCondition::ReinforcementCount(5),
+        },
+        Phase {
+            label: "extinction".into(),
+            context: Some("B".into()),
+            stimuli: vec![],
+            spec: json!({"type": "EXT", "params": {}}),
+            exit: ExitCondition::TimeLimit(60.0),
+        },
+    ];
+    run_phases(
+        &phases,
+        &SubjectConfig { rate_hz: 1.0, seed: 2 },
+        &RunOptions::default(),
+        BufWriter::new(File::create("phases.txt")?),
+    )?;
+    Ok(())
+}
+```
+
 仮想被験体以外から反応を入れるときは、`SessionRunner` を自分で進める。`start` のあと、
 `handle_response`（または `handle_response_on`）・`handle_tick`・`end_reinforcement` を呼ぶ。
 出来事は全部、任意の `session_recorder::EventSink` に渡される。
@@ -60,6 +94,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 決まる強化子（FT・VT）は、次の反応の時点か、前の強化子の提示が終わる時点で始まる。
 `operant run` の仮想被験体の動きと同じ。
 
+## フェーズの進み方
+
+- フェーズごとに新しいセッションになる。スケジュールは最初から始まり、反応と強化の番号は 1 から、
+  時間の上限はフェーズの始めから数える。
+- 仮想被験体と時計は次のフェーズに続く。そのため、操作体は全部のフェーズで同じにする。
+  `Concurrent` をどのフェーズにも使わないか、全部のフェーズに同じ成分の数で使う。
+- 1 フェーズの記録は、文脈の名前つきの `phase_enter`、刺激ごとの `stimulus_on`、セッション、
+  同じ順の刺激ごとの `stimulus_off`、`phase_exit`。
+- 刺激はフェーズの間ずっとついている。反応や強化に連動する刺激と `component_change` の記録は
+  含まない。
+
 ## Python のパッケージと同じ点
 
 テストで確かめていること: 8 つのセッション（FR、seed つきの VI、切り替え遅延つきの並立 VI VI、
@@ -67,8 +112,11 @@ FT 2 つ、FI、seed つきの VR、EXT）で、記録が `operant run` の書�
 `scripts/regen_okl_fixtures.sh` は、インストール済みの Python のコマンドでそのファイルを書き直し、
 変わったら失敗する。
 
+フェーズを進める Python のコマンドは無いので、`scripts/phases_reference.py` が Python のパッケージの
+公開の部品を並べる。その 2 つの記録（VI のあと EXT 2 つ、並立のフェーズ 3 つ）も同じように比べている。
+
 反応間時間の対数と potency の指数は実行環境の数学ライブラリを使うので、末尾の桁は CPU で変わりうる。
-Python の記録は macOS の arm64 で書いた物。x86_64 向けに build しても 8 つの記録は一致するが、
+Python の記録は macOS の arm64 で書いた物。x86_64 向けに build しても 10 の記録は全部一致するが、
 ほかのセッションでは、1 未満の potency の末尾の桁が違うことがある。
 
 ## 違う点
@@ -82,7 +130,7 @@ Python の記録は macOS の arm64 で書いた物。x86_64 向けに build し
 | 強化子の提示中の時間の刻み | メモリにある開始の出来事の時刻を書き換えることがある（記録済みの行は変わらない） | 何も起きない |
 | 強化率・行動モメンタム・観測の写し | `Session` にある | 含まない |
 
-フェーズ・刺激・実際の装置は含まない。
+文脈の類似度・renewal の指標・実際の装置は含まない。
 
 ## テスト
 
