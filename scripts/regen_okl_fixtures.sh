@@ -54,6 +54,11 @@ for name in phases phases_conc; do
     mv "$work/$name.txt" "tests/fixtures/okl/$name.txt"
 done
 
+for name in ticks_fr ticks_ft ticks_conc; do
+    "$python" scripts/ticks_reference.py "$name" "$work/$name.txt"
+    mv "$work/$name.txt" "tests/fixtures/okl/$name.txt"
+done
+
 untracked="$(git ls-files --others --exclude-standard -- tests/fixtures/okl)"
 if [ -n "$untracked" ]; then
     echo "not in the index:" >&2

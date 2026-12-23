@@ -269,9 +269,14 @@ No Python command runs phases, so `scripts/phases_reference.py` puts the public
 parts of the Python packages together; its logs of two runs (a VI and two EXT
 phases; three concurrent phases) are compared in the same way.
 
+The virtual subject sends no ticks, so `scripts/ticks_reference.py` drives three
+sessions by hand (FR, FT, concurrent FR FR) with ticks while a reinforcer is
+delivered. They leave the time and the potency of its start event as they are, in
+the log and in the events kept in memory, in Python and here.
+
 The logarithm of the response times and the exponential of the potency come from
 the platform's math library, so the last digit can depend on the CPU. The Python
-logs come from macOS on arm64. A build for x86_64 reproduces all twelve logs too,
+logs come from macOS on arm64. A build for x86_64 reproduces all fifteen logs too,
 but in other sessions a potency below 1 can differ from them in its last digit.
 In WebAssembly the crate uses its own logarithm, rounded to the nearest double;
 the ten logs of `operant run` come out the same. Of 600 random sessions compared
@@ -289,12 +294,11 @@ some numbers.
 | Serial backend, `--decision` | in `operant run` | not included |
 | `let` bindings | an error in `operant run` | accepted |
 | Some programs that contingency-dsl-rs rejects, for example `FRCO=0` or `Interpolate` without `count` | accepted by `operant run` | an error |
-| Some programs that contingency-dsl-py rejects, for example `Pctl(IRT, 0)` or `@species(x)` without quotes | an error | accepted |
+| Some programs that contingency-dsl-py rejects, for example `@species(x)` without quotes | an error | accepted |
 | A seed of `@algorithm` above 2^53 | rounded to a float | exact, up to 64 bits signed |
-| Option values that are not finite or are negative where that has no meaning | some are accepted, some fail in the session | an error |
+| Option values that are not finite or are negative where that has no meaning, except for `--max-duration`, which both take as it is | some are accepted, some fail in the session | an error |
 | Abbreviated options, an option given twice | accepted | an error |
 | A session that fails at a response | the response is not in the log | it is the last line |
-| A tick while a reinforcer is delivered | may restamp the start event kept in memory, not the line already logged | no effect |
 | Rates, momentum and the observation snapshot | on `Session` | not included |
 
 Similarity between contexts, renewal indices and real apparatus are not included.

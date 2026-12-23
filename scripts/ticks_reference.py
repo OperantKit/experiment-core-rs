@@ -1,0 +1,105 @@
+"""Writes one of the logs with time ticks in tests/fixtures/okl/.
+
+Usage: python scripts/ticks_reference.py NAME OUTPUT
+
+``operant run`` sends no tick while a reinforcer is delivered, so this script
+drives a ``SessionRunner`` by hand. The log is written as the session goes. After
+the session, the events kept in memory are written to a second log; the script
+fails if the two differ.
+"""
+
+import sys
+import tempfile
+from pathlib import Path
+
+from contingency.schedules import FR, FT, Concurrent
+from experiment_core import ReinforcementCountExit
+from session_recorder import OklSink
+from session_runner import SessionConfig, SessionRunner
+
+# NAME: (schedule, reinforcers until the end, steps). A step is ("tick", time),
+# ("end", time) for the end of a reinforcer, or ("response", time, operandum).
+RUNS = {
+    "ticks_fr": (
+        lambda: FR(2),
+        2,
+        [
+            ("response", 1.0, None),
+            ("response", 2.0, None),
+            ("tick", 2.5),
+            ("tick", 2.9),
+            ("end", 3.0),
+            ("response", 4.0, None),
+            ("response", 5.0, None),
+            ("tick", 5.5),
+            ("end", 6.0),
+        ],
+    ),
+    "ticks_ft": (
+        lambda: FT(5.0),
+        1,
+        [
+            ("tick", 0.0),
+            ("response", 3.0, None),
+            ("tick", 5.0),
+            ("tick", 5.5),
+            ("tick", 5.9),
+            ("end", 6.0),
+        ],
+    ),
+    "ticks_conc": (
+        lambda: Concurrent({"c0": FR(2), "c1": FR(1)}),
+        2,
+        [
+            ("response", 1.0, 0),
+            ("response", 2.0, 1),
+            ("tick", 2.5),
+            ("response", 2.6, 0),
+            ("tick", 2.9),
+            ("end", 3.0),
+            ("response", 4.0, 0),
+            ("tick", 4.5),
+            ("end", 5.0),
+        ],
+    ),
+}
+
+
+def open_log(output, name):
+    sink = OklSink(output)
+    sink.write_header(session_name=name, clock_type="ManualClock", session_start=0.0)
+    return sink
+
+
+def run(name, output):
+    make_schedule, count, steps = RUNS[name]
+    config = SessionConfig(
+        name=name, schedule=make_schedule(), exit_condition=ReinforcementCountExit(count=count)
+    )
+    runner = SessionRunner(config, sink=open_log(output, name))
+    runner.start(start_time=0.0)
+    for kind, time, *operandum in steps:
+        if kind == "tick":
+            runner.handle_tick(time)
+        elif kind == "end":
+            runner.end_reinforcement(time)
+        elif operandum[0] is None:
+            runner.handle_response(time)
+        else:
+            runner.handle_response_on(operandum[0], time)
+
+    with tempfile.TemporaryDirectory() as work:
+        kept = Path(work) / "kept.txt"
+        sink = open_log(kept, name)
+        for event in runner.session.events:
+            sink.emit(event)
+        pairs = zip(Path(output).read_text().splitlines(), kept.read_text().splitlines(), strict=True)
+        changed = [f"  logged {a!r}, kept {b!r}" for a, b in pairs if a != b]
+    if changed:
+        sys.exit("\n".join([f"{name}: events changed after they were logged", *changed]))
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3 or sys.argv[1] not in RUNS:
+        sys.exit(f"usage: ticks_reference.py {{{','.join(RUNS)}}} OUTPUT")
+    run(sys.argv[1], sys.argv[2])

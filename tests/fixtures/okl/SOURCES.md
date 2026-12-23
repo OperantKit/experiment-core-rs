@@ -1,7 +1,8 @@
 # Sources of the logs in this directory
 
 Written by the Python `operant run` command (operantkit-cli, virtual subject),
-and those with phases by `scripts/phases_reference.py`. The commands are in
+those with phases by `scripts/phases_reference.py`, and those with ticks by
+`scripts/ticks_reference.py`. The commands are in
 `scripts/regen_okl_fixtures.sh`, which writes the files again and fails if one
 changes. The subjects are simulated with fixed seeds; no recorded data is used.
 
@@ -19,3 +20,6 @@ changes. The subjects are simulated with fixed seeds; no recorded data is used.
 | `lines.txt` | a program of several lines with declarations; concurrent VI FR with a changeover delay |
 | `phases.txt` | three phases with a context name each, two of them with a stimulus |
 | `phases_conc.txt` | three concurrent phases; one responder per component goes on |
+| `ticks_fr.txt` | driven by hand; ticks while a reinforcer is delivered |
+| `ticks_ft.txt` | the same, with a reinforcer that starts at a tick with potency below 1 |
+| `ticks_conc.txt` | the same on two operanda, with a response during a reinforcer |
