@@ -66,6 +66,15 @@ test("a tick delivers what is due by time alone", () => {
   assert.equal(s.state, "REINFORCING");
 });
 
+test("an interval is timed from the start, whatever the clock reads", () => {
+  const s = new Session("FI 10-s");
+  s.start(100);
+  s.respond(109.5);
+  assert.equal(s.state, "RUNNING");
+  s.respond(110);
+  assert.equal(s.state, "REINFORCING");
+});
+
 test("a time limit ends the session at a tick", () => {
   const s = new Session("EXT", { exitTime: 10 });
   s.start(0);

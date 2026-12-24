@@ -227,6 +227,9 @@ serve this directory over HTTP and open it.
 
 ## How a session goes
 
+- The session may start at any clock reading. The log keeps the times passed in,
+  and the schedule is stepped with the seconds since `start`, so an FI, VI or RI
+  interval is timed from the start of the session, or of the phase.
 - The exit condition is checked before the schedule is stepped.
 - Under a time limit, a response at or after the limit is not recorded; it ends
   the session at its time. A reinforcer being delivered is not cut short.

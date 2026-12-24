@@ -20,6 +20,10 @@ const MAIN: &str = "main";
 ///
 /// Responses made while a reinforcer is delivered are recorded but not given
 /// to the schedule.
+///
+/// The session may start at any clock reading. The schedule is stepped with the
+/// seconds since [`Session::start`], because schedules such as FI, VI and RI
+/// time their first interval from 0; the events keep the times passed in.
 pub struct Session {
     state: SessionState,
     schedule: Box<dyn Schedule>,
@@ -164,11 +168,13 @@ impl Session {
             self.last_response_time = timestamp;
         }
         let operandum = self.pending_operandum.take();
+        let start = self.start_time.expect("a running session has started");
+        let elapsed = timestamp - start;
         let event = is_new_response.then(|| ScheduleResponse {
-            time: timestamp,
+            time: elapsed,
             operandum: self.operandum_name(operandum).to_string(),
         });
-        let reinforced = self.schedule.step(timestamp, event.as_ref())?.reinforced;
+        let reinforced = self.schedule.step(elapsed, event.as_ref())?.reinforced;
         if !reinforced {
             return Ok(());
         }
