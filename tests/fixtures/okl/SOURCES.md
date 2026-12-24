@@ -23,3 +23,4 @@ changes. The subjects are simulated with fixed seeds; no recorded data is used.
 | `ticks_fr.txt` | driven by hand; ticks while a reinforcer is delivered |
 | `ticks_ft.txt` | the same, with a reinforcer that starts at a tick with potency below 1 |
 | `ticks_conc.txt` | the same on two operanda, with a response during a reinforcer |
+| `habituation.txt` | a concurrent session as a phase, with phases without a schedule before and after it |

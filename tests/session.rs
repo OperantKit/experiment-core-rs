@@ -1,47 +1,16 @@
 //! What the runner and the virtual drive do at the edges of a session.
 
+mod common;
+
+use common::{conc, fr, Trace};
 use experiment_core::{
     run_session, ExitCondition, ManualClock, RunOptions, SessionError, SessionRunner,
     SubjectConfig, VirtualOperanda,
 };
 use serde_json::{json, Value};
-use session_recorder::{EventSink, OklError, SessionEvent};
-
-/// Keeps the events, spelled as `type@time` with their numbers.
-#[derive(Default)]
-struct Trace(Vec<String>);
-
-impl EventSink for Trace {
-    fn emit(&mut self, event: &SessionEvent) -> Result<(), OklError> {
-        self.0.push(match event {
-            SessionEvent::Response(e) => format!("R{}{}@{}", e.id, op(e.operandum), e.timestamp),
-            SessionEvent::ReinforcerStart(e) => {
-                format!("S{}{}@{}", e.id, op(e.operandum), e.timestamp)
-            }
-            SessionEvent::ReinforcerEnd(e) => {
-                format!("E{}{}@{}", e.id, op(e.operandum), e.timestamp)
-            }
-            SessionEvent::StateChange(e) => format!("{}@{}", e.to_state.name(), e.timestamp),
-            other => panic!("{other:?}"),
-        });
-        Ok(())
-    }
-}
-
-fn op(operandum: Option<i64>) -> String {
-    operandum.map(|o| format!("/{o}")).unwrap_or_default()
-}
 
 fn runner(spec: Value, exit: ExitCondition) -> SessionRunner<Trace> {
-    SessionRunner::new(&spec, Some(exit), Trace::default()).unwrap()
-}
-
-fn fr(n: u32) -> Value {
-    json!({"type": "FR", "params": {"n": n}})
-}
-
-fn conc(a: Value, b: Value) -> Value {
-    json!({"type": "Concurrent", "params": {"components": {"zeta": a, "alpha": b}}})
+    common::runner(&spec, Some(exit))
 }
 
 #[test]

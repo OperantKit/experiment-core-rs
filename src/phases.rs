@@ -34,7 +34,7 @@ pub struct Phase {
 ///
 /// The records of a phase are `phase_enter`, `stimulus_on` for each stimulus,
 /// the session, `stimulus_off` for each stimulus in the same order, and
-/// `phase_exit`. Nothing is written if an argument is wrong; a log cut short by
+/// `phase_exit` with what ended it. Nothing is written if an argument is wrong; a log cut short by
 /// a later error stays readable and ends within its phase.
 pub fn run_phases<W: Write>(
     phases: &[Phase],
@@ -80,7 +80,7 @@ pub fn run_phases<W: Write>(
         for stimulus in &phase.stimuli {
             log.write_stimulus_off(end, stimulus)?;
         }
-        log.write_phase_exit(end, &phase.label)?;
+        log.write_phase_exit_ended_by(end, &phase.label, phase.exit.ended_by())?;
     }
     Ok(())
 }

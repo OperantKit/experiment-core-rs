@@ -42,6 +42,7 @@ mod drive;
 mod error;
 mod exit;
 mod ln;
+mod phase_sink;
 mod phases;
 #[cfg(feature = "dsl")]
 mod program;
@@ -55,9 +56,10 @@ pub use delay::DelayFunction;
 pub use drive::{run_session, run_virtual, RunOptions, VirtualOperanda};
 pub use error::SessionError;
 pub use exit::ExitCondition;
+pub use phase_sink::PhaseSink;
 pub use phases::{run_phases, Phase};
 #[cfg(feature = "dsl")]
 pub use program::{program_meta, run_program, spec_from_program, ProgramOptions};
-pub use runner::SessionRunner;
+pub use runner::{PhaseSpan, SessionRunner};
 pub use session::Session;
 pub use virtual_subject::{ManualClock, MultiVirtualSubject, SubjectConfig, VirtualSubject};

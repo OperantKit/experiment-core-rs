@@ -11,7 +11,7 @@
 #   state_change      : from:str to:str
 #   component_change  : from:str to:str
 #   phase_enter       : label:str name:str? time:str? location:str? cue:str?
-#   phase_exit        : label:str
+#   phase_exit        : label:str ended_by:str?
 #   stimulus_on       : stimulus:str
 #   stimulus_off      : stimulus:str
 # ---
@@ -106,7 +106,7 @@
 62.63438545666534	state_change	RUNNING	FINISHED
 62.63438545666534	stimulus_off	houselight
 62.63438545666534	stimulus_off	left key red
-62.63438545666534	phase_exit	baseline
+62.63438545666534	phase_exit	baseline	reinforcers
 62.63438545666534	phase_enter	reversal	A	-	-	-
 62.63438545666534	stimulus_on	houselight
 62.63438545666534	state_change	IDLE	RUNNING
@@ -184,7 +184,7 @@
 122.5458371815392	response	56	0	122.5458371815392
 122.85189783209458	state_change	RUNNING	FINISHED
 122.85189783209458	stimulus_off	houselight
-122.85189783209458	phase_exit	reversal
+122.85189783209458	phase_exit	reversal	time
 122.85189783209458	phase_enter	extinction	-	-	-	-
 122.85189783209458	state_change	IDLE	RUNNING
 123.31913047392624	response	1	0	123.31913047392624
@@ -210,4 +210,4 @@
 140.68768127477716	response	21	1	140.68768127477716
 140.76003423524085	response	22	0	140.76003423524085
 143.78755197555216	state_change	RUNNING	FINISHED
-143.78755197555216	phase_exit	extinction
+143.78755197555216	phase_exit	extinction	time

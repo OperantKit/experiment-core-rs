@@ -49,7 +49,7 @@ regen lines 2 3 --exit-time 60 '@algorithm("fleshler-hoffman", seed=5)
 LH = 2-s
 Conc(VI 10-s, FR 5, COD=1-s)'
 
-for name in phases phases_conc; do
+for name in phases phases_conc habituation; do
     "$python" scripts/phases_reference.py "$name" "$work/$name.txt"
     mv "$work/$name.txt" "tests/fixtures/okl/$name.txt"
 done

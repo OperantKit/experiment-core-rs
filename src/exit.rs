@@ -6,3 +6,13 @@ pub enum ExitCondition {
     /// After this much time from the first event of the session.
     TimeLimit(f64),
 }
+
+impl ExitCondition {
+    /// What the log of a phase says ended it.
+    pub(crate) fn ended_by(self) -> &'static str {
+        match self {
+            ExitCondition::ReinforcementCount(_) => "reinforcers",
+            ExitCondition::TimeLimit(_) => "time",
+        }
+    }
+}

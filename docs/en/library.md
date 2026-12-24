@@ -69,6 +69,45 @@ To respond from something other than the virtual subject, drive a
 `handle_response_on`), `handle_tick` and `end_reinforcement`. It hands every
 event to any `session_recorder::EventSink`.
 
+A `SessionRunner` can also record responses without a schedule, such as those of
+a habituation period, before the session or after it. The person running the
+session, or your code, ends such a phase:
+
+```rust
+use experiment_core::{ExitCondition, SessionError, SessionRunner};
+use serde_json::json;
+use session_recorder::{MemorySink, PhaseContext, SessionMeta};
+
+fn main() -> Result<(), SessionError> {
+    let mut log = MemorySink::new(Vec::new());
+    log.write_header(&SessionMeta::new("day 1", "ManualClock", 0.0))?;
+    let fr2 = json!({"type": "FR", "params": {"n": 2}});
+    let exit = Some(ExitCondition::ReinforcementCount(1));
+    let mut runner = SessionRunner::new(&fr2, exit, log)?;
+
+    runner.begin_phase("habituation", 0.0, &PhaseContext::default())?;
+    runner.handle_response(12.5, None)?; // recorded, but no part of FR 2
+    runner.end_phase(60.0, "experimenter")?;
+
+    runner.start_as_phase("training", 60.0, &PhaseContext::default())?;
+    runner.handle_response(61.0, None)?;
+    runner.handle_response(62.0, None)?;
+    runner.end_reinforcement(65.0)?;
+
+    let habituation = &runner.phases()[0];
+    assert_eq!((habituation.responses, runner.total_responses()), (1, 2));
+    let log = runner.into_sink().into_string();
+    assert!(log.contains("60.0\tphase_exit\thabituation\texperimenter\n"));
+    assert!(log.ends_with("65.0\tphase_exit\ttraining\treinforcers\n"));
+    Ok(())
+}
+```
+
+`session-recorder` is
+[session-recorder-rs](https://github.com/OperantKit/session-recorder-rs), at the
+commit that this crate's `Cargo.toml` names. A sink of your own takes phases if
+it implements `PhaseSink`.
+
 ## How a session goes
 
 - The session may start at any clock reading. The log keeps the times passed in,
@@ -80,6 +119,9 @@ event to any `session_recorder::EventSink`.
 - Responses during a reinforcer are recorded but not given to the schedule.
 - When a reinforcer ends, the exit condition and the schedule are evaluated at
   once, so another reinforcer can start at that moment.
+- With a `SessionRunner`, a response or a tick before `start` is an error, and so
+  is a second `start`. A response after the session has finished is neither
+  recorded nor counted. Phases without a schedule are the exception.
 - A `Concurrent` spec has one operandum per component, numbered from 0 in the
   order the components are written. Any other spec has one operandum.
 - A reinforcer of `Concurrent` is recorded with the operandum whose component
@@ -93,6 +135,8 @@ what `operant run` does with its virtual subject.
 
 ## How phases go
 
+With `run_phases`:
+
 - Each phase is a new session: the schedule starts fresh, responses and
   reinforcers are numbered from 1, and a time limit counts from the start of the
   phase.
@@ -101,6 +145,18 @@ what `operant run` does with its virtual subject.
   the same number of components.
 - The records of a phase are `phase_enter` with the name of the context,
   `stimulus_on` for each stimulus, the session, `stimulus_off` for each stimulus
-  in the same order, and `phase_exit`.
+  in the same order, and `phase_exit` with what ended it (`reinforcers` or
+  `time`).
 - A stimulus is on for the whole phase. Stimuli that follow responses or
   reinforcers are not included, nor are `component_change` records.
+
+With a `SessionRunner`:
+
+- A phase begun with `begin_phase` has no schedule. Its responses are recorded and
+  counted in `phases()`; they count toward no response requirement, and its time
+  toward no interval or time limit. It lies before the start or after the session
+  has finished, and ends at `end_phase`, which takes what ended it:
+  `experimenter`, `time`, `responses` or another word.
+- `start_as_phase` records the session itself as a phase, which ends with it.
+- One runner runs one session. Response numbers run on through its phases and
+  the session.

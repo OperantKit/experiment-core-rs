@@ -11,7 +11,8 @@ with the installed Python command and fails if one changes.
 
 No Python command runs phases, so `scripts/phases_reference.py` puts the public
 parts of the Python packages together; its logs of two runs (a VI and two EXT
-phases; three concurrent phases) are compared in the same way.
+phases; three concurrent phases) are compared in the same way, and so is the log
+of a Python `SessionRunner` with phases without a schedule around its session.
 
 The virtual subject sends no ticks, so `scripts/ticks_reference.py` drives three
 sessions by hand (FR, FT, concurrent FR FR) with ticks while a reinforcer is
@@ -20,7 +21,7 @@ the log and in the events kept in memory, in Python and here.
 
 The logarithm of the response times and the exponential of the potency come from
 the platform's math library, so the last digit can depend on the CPU. The Python
-logs come from macOS on arm64. A build for x86_64 reproduces all fifteen logs too,
+logs come from macOS on arm64. A build for x86_64 reproduces all eighteen logs too,
 but in other sessions a potency below 1 can differ from them in its last digit.
 In WebAssembly the crate uses its own logarithm, rounded to the nearest double;
 the ten logs of `operant run` come out the same. Of 600 random sessions compared
@@ -42,6 +43,7 @@ some numbers.
 | A seed of `@algorithm` above 2^53 | rounded to a float | exact, up to 64 bits signed |
 | Option values that are not finite or are negative where that has no meaning, except for `--max-duration`, which both take as it is | some are accepted, some fail in the session | an error |
 | Abbreviated options, an option given twice | accepted | an error |
+| `begin_phase` with a sink that has no phases | the sink gets the events only | does not compile |
 | A session that fails at a response | the response is not in the log | it is the last line |
 | Rates, momentum and the observation snapshot | on `Session` | not included |
 

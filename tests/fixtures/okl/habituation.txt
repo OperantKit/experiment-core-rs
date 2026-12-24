@@ -1,0 +1,43 @@
+# OKL v1
+# session_name = "habituation"
+# clock_type = "ManualClock"
+# session_start = 0.0
+# events:
+#   response          : id:int operandum:int? device_time:float?
+#   reinforcer_start  : id:int potency:float operandum:int?
+#   reinforcer_end    : id:int operandum:int?
+#   state_change      : from:str to:str
+#   component_change  : from:str to:str
+#   phase_enter       : label:str name:str? time:str? location:str? cue:str?
+#   phase_exit        : label:str ended_by:str?
+#   stimulus_on       : stimulus:str
+#   stimulus_off      : stimulus:str
+# ---
+0.0	phase_enter	habituation	A	-	chamber 1	-
+12.5	response	1	1	12.25
+30.0	response	2	0	-
+60.0	phase_exit	habituation	experimenter
+60.0	phase_enter	lever_exposure	-	-	-	-
+61.0	response	3	0	-
+61.0	phase_exit	lever_exposure	responses
+70.0	phase_enter	training	B	-	-	-
+70.0	state_change	IDLE	RUNNING
+71.0	response	4	0	-
+72.0	response	5	1	-
+73.0	response	6	0	-
+73.0	reinforcer_start	1	1.0	0
+73.0	state_change	RUNNING	REINFORCING
+73.5	response	7	0	-
+76.0	reinforcer_end	1	0
+76.0	state_change	REINFORCING	RUNNING
+77.0	response	8	1	-
+78.0	response	9	1	-
+78.0	reinforcer_start	2	1.0	1
+78.0	state_change	RUNNING	REINFORCING
+81.0	reinforcer_end	2	1
+81.0	state_change	REINFORCING	RUNNING
+81.0	state_change	RUNNING	FINISHED
+81.0	phase_exit	training	reinforcers
+85.0	phase_enter	post_session	-	-	-	-
+90.0	response	10	1	-
+100.0	phase_exit	post_session	time

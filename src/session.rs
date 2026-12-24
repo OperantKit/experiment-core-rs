@@ -34,6 +34,7 @@ pub struct Session {
     pending: VecDeque<SessionEvent>,
     first_event_time: Option<f64>,
     start_time: Option<f64>,
+    finish_time: Option<f64>,
     reinforcement_count: u64,
     /// Responses seen by the schedule so far, as a session total.
     total_responses: u64,
@@ -69,6 +70,7 @@ impl Session {
             pending: VecDeque::new(),
             first_event_time: None,
             start_time: None,
+            finish_time: None,
             reinforcement_count: 0,
             total_responses: 0,
             total_during_access: 0,
@@ -88,6 +90,11 @@ impl Session {
     /// When the session started.
     pub fn start_time(&self) -> Option<f64> {
         self.start_time
+    }
+
+    /// When the session finished.
+    pub(crate) fn finish_time(&self) -> Option<f64> {
+        self.finish_time
     }
 
     /// When the session ends.
@@ -115,6 +122,11 @@ impl Session {
         self.last_reinforced_operandum
     }
 
+    /// The oldest event not taken yet, left in place.
+    pub(crate) fn next_event(&self) -> Option<&SessionEvent> {
+        self.pending.front()
+    }
+
     /// The oldest event not taken yet.
     pub fn take_event(&mut self) -> Option<SessionEvent> {
         self.pending.pop_front()
@@ -132,6 +144,12 @@ impl Session {
     /// [`Session::update`] and [`Session::update_on`].
     pub fn record_response(&mut self, event: ResponseEvent) {
         self.push(event.timestamp, event.into());
+    }
+
+    /// Put a response made outside the session in the record. No time limit
+    /// counts from it.
+    pub(crate) fn record_outside(&mut self, event: ResponseEvent) {
+        self.pending.push_back(event.into());
     }
 
     /// Count a response on `operandum` (concurrent only) and advance.
@@ -275,6 +293,9 @@ impl Session {
             timestamp,
         };
         self.state = to_state;
+        if to_state == SessionState::Finished {
+            self.finish_time = Some(timestamp);
+        }
         self.push(timestamp, event.into());
     }
 

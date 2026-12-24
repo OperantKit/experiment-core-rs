@@ -4,9 +4,11 @@
 //! `scripts/regen_okl_fixtures.sh` has the commands. Each test runs the same
 //! sessions here and compares the bytes.
 
-use experiment_core::{run_phases, run_session, ExitCondition, Phase, RunOptions, SubjectConfig};
+use experiment_core::{
+    run_phases, run_session, ExitCondition, Phase, RunOptions, SessionRunner, SubjectConfig,
+};
 use serde_json::{json, Value};
-use session_recorder::Value as Meta;
+use session_recorder::{OklWriter, PhaseContext, SessionMeta, Value as Meta};
 
 struct Case {
     name: &'static str,
@@ -272,4 +274,51 @@ fn phases_conc() {
             },
         ],
     );
+}
+
+/// One session with phases without a schedule around it, driven by hand.
+#[test]
+fn habituation() {
+    let context = |name: &str, location: Option<&str>| PhaseContext {
+        name: Some(name.into()),
+        location: location.map(Into::into),
+        ..PhaseContext::default()
+    };
+    let spec = json!({"type": "Concurrent", "params": {"components": {
+        "c0": {"type": "FR", "params": {"n": 2}},
+        "c1": {"type": "FR", "params": {"n": 3}},
+    }}});
+    let mut out = Vec::new();
+    let mut log = OklWriter::new(&mut out);
+    log.write_header(&SessionMeta::new("habituation", "ManualClock", 0.0))
+        .unwrap();
+    let exit = Some(ExitCondition::ReinforcementCount(2));
+    let mut r = SessionRunner::new(&spec, exit, log).unwrap();
+
+    r.begin_phase("habituation", 0.0, &context("A", Some("chamber 1")))
+        .unwrap();
+    r.handle_response_on(1, 12.5, Some(12.25)).unwrap();
+    r.handle_response_on(0, 30.0, None).unwrap();
+    r.end_phase(60.0, "experimenter").unwrap();
+    r.begin_phase("lever_exposure", 60.0, &PhaseContext::default())
+        .unwrap();
+    r.handle_response(61.0, None).unwrap();
+    r.end_phase(61.0, "responses").unwrap();
+    r.start_as_phase("training", 70.0, &context("B", None))
+        .unwrap();
+    r.handle_tick(70.5).unwrap();
+    for (operandum, time) in [(0, 71.0), (1, 72.0), (0, 73.0), (0, 73.5)] {
+        r.handle_response_on(operandum, time, None).unwrap();
+    }
+    r.end_reinforcement(76.0).unwrap();
+    r.handle_response_on(1, 77.0, None).unwrap();
+    r.handle_response_on(1, 78.0, None).unwrap();
+    r.end_reinforcement(81.0).unwrap();
+    r.handle_response_on(0, 82.0, None).unwrap();
+    r.begin_phase("post_session", 85.0, &PhaseContext::default())
+        .unwrap();
+    r.handle_response_on(1, 90.0, None).unwrap();
+    r.end_phase(100.0, "time").unwrap();
+    drop(r);
+    compare("habituation", out);
 }

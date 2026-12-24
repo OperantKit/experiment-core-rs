@@ -12,6 +12,8 @@ pub enum SessionError {
     Schedule(ContingencyError),
     /// A response names an operandum that the session does not have.
     Operandum(String),
+    /// A call that does not fit the state of the session or its phases.
+    State(String),
     /// The log could not be written.
     Log(OklError),
     /// The exit condition was not met within the step limit.
@@ -24,7 +26,9 @@ pub enum SessionError {
 impl fmt::Display for SessionError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            SessionError::Config(m) | SessionError::Operandum(m) => f.write_str(m),
+            SessionError::Config(m) | SessionError::Operandum(m) | SessionError::State(m) => {
+                f.write_str(m)
+            }
             SessionError::Schedule(e) => write!(f, "{e}"),
             SessionError::Log(e) => write!(f, "{e}"),
             SessionError::NotFinished { max_steps } => {

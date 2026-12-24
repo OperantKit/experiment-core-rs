@@ -5,12 +5,13 @@ Usage: python scripts/phases_reference.py NAME OUTPUT
 No Python command runs several phases on one log, so this script puts the public
 parts of session-recorder, session-runner and experiment-io together. One
 subject and one clock go through all phases; each phase is a new session between
-its ``phase_enter`` and ``phase_exit`` lines, with its stimuli on.
+its ``phase_enter`` and ``phase_exit`` lines, with its stimuli on. The log
+``habituation`` is that of one session with phases without a schedule around it.
 """
 
 import sys
 
-from contingency.schedules import EXT, VI, Concurrent
+from contingency.schedules import EXT, FR, VI, Concurrent
 from experiment_core import ReinforcementCountExit, TimeLimitExit
 from experiment_io import drive
 from experiment_io.hw.backends.virtual import (
@@ -103,10 +104,44 @@ def run(name, output):
         )
         for stimulus in stimuli:
             sink.write_stimulus_off(timestamp=clock(), stimulus=stimulus)
-        sink.write_phase_exit(timestamp=clock(), label=label)
+        ended_by = "time" if isinstance(exit_condition, TimeLimitExit) else "reinforcers"
+        sink.write_phase_exit(timestamp=clock(), label=label, ended_by=ended_by)
+
+
+def habituation(output):
+    """Responses at given times; the runner writes the phases."""
+    sink = OklSink(output)
+    sink.write_header(session_name="habituation", clock_type="ManualClock", session_start=0.0)
+    schedule = conc(FR(2), FR(3))
+    config = SessionConfig(schedule=schedule, exit_condition=ReinforcementCountExit(count=2))
+    runner = SessionRunner(config, sink=sink)
+    runner.begin_phase("habituation", 0.0, context={"name": "A", "location": "chamber 1"})
+    runner.handle_response_on(1, 12.5, device_time=12.25)
+    runner.handle_response_on(0, 30.0)
+    runner.end_phase(60.0)
+    runner.begin_phase("lever_exposure", 60.0)
+    runner.handle_response(61.0)
+    runner.end_phase(61.0, ended_by="responses")
+    runner.start(70.0, phase="training", context={"name": "B"})
+    runner.handle_tick(70.5)
+    for operandum, time in [(0, 71.0), (1, 72.0), (0, 73.0)]:
+        runner.handle_response_on(operandum, time)
+    runner.handle_response_on(0, 73.5)
+    runner.end_reinforcement(76.0)
+    runner.handle_response_on(1, 77.0)
+    runner.handle_response_on(1, 78.0)
+    runner.end_reinforcement(81.0)
+    runner.handle_response_on(0, 82.0)
+    runner.begin_phase("post_session", 85.0)
+    runner.handle_response_on(1, 90.0)
+    runner.end_phase(100.0, ended_by="time")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3 or sys.argv[1] not in RUNS:
-        sys.exit(f"usage: phases_reference.py {{{','.join(RUNS)}}} OUTPUT")
-    run(sys.argv[1], sys.argv[2])
+    names = [*RUNS, "habituation"]
+    if len(sys.argv) != 3 or sys.argv[1] not in names:
+        sys.exit(f"usage: phases_reference.py {{{','.join(names)}}} OUTPUT")
+    if sys.argv[1] == "habituation":
+        habituation(sys.argv[2])
+    else:
+        run(sys.argv[1], sys.argv[2])

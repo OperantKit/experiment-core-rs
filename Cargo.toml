@@ -30,7 +30,8 @@ wasm = ["dsl", "dep:js-sys", "dep:serde", "dep:wasm-bindgen"]
 # At a commit that has `dsl::spec_from_dsl_str` and `dsl::check_annotations`.
 contingency = { git = "https://github.com/OperantKit/contingency-rs", rev = "7727fc0fb48da430971eff3f76741a5fe8255f88" }
 clap = { version = "4", features = ["derive"], optional = true }
-session-recorder = { git = "https://github.com/OperantKit/session-recorder-rs", tag = "okl-v1" }
+# At a commit that writes what ended a phase.
+session-recorder = { git = "https://github.com/OperantKit/session-recorder-rs", rev = "9c8176a175f9ce7c9aa71fa8ed3024d22f66389e" }
 # `preserve_order`: the key order of a Concurrent spec's components numbers the operanda.
 # `float_roundtrip`: a number in a spec's text reads as the same float as in Python.
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }

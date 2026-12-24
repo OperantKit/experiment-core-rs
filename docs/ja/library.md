@@ -67,6 +67,42 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 `handle_response`（または `handle_response_on`）・`handle_tick`・`end_reinforcement` を呼ぶ。
 出来事は全部、任意の `session_recorder::EventSink` に渡される。
 
+`SessionRunner` は、馴化の時間などの、スケジュールの無い反応も、セッションの前か後に記録できる。
+そのフェーズは、セッションを走らせる人か、自分のコードが終える:
+
+```rust
+use experiment_core::{ExitCondition, SessionError, SessionRunner};
+use serde_json::json;
+use session_recorder::{MemorySink, PhaseContext, SessionMeta};
+
+fn main() -> Result<(), SessionError> {
+    let mut log = MemorySink::new(Vec::new());
+    log.write_header(&SessionMeta::new("day 1", "ManualClock", 0.0))?;
+    let fr2 = json!({"type": "FR", "params": {"n": 2}});
+    let exit = Some(ExitCondition::ReinforcementCount(1));
+    let mut runner = SessionRunner::new(&fr2, exit, log)?;
+
+    runner.begin_phase("habituation", 0.0, &PhaseContext::default())?;
+    runner.handle_response(12.5, None)?; // 記録するが、FR 2 の数には入らない
+    runner.end_phase(60.0, "experimenter")?;
+
+    runner.start_as_phase("training", 60.0, &PhaseContext::default())?;
+    runner.handle_response(61.0, None)?;
+    runner.handle_response(62.0, None)?;
+    runner.end_reinforcement(65.0)?;
+
+    let habituation = &runner.phases()[0];
+    assert_eq!((habituation.responses, runner.total_responses()), (1, 2));
+    let log = runner.into_sink().into_string();
+    assert!(log.contains("60.0\tphase_exit\thabituation\texperimenter\n"));
+    assert!(log.ends_with("65.0\tphase_exit\ttraining\treinforcers\n"));
+    Ok(())
+}
+```
+
+`session-recorder` は [session-recorder-rs](https://github.com/OperantKit/session-recorder-rs) で、
+この crate の `Cargo.toml` が指す commit を使う。自作の sink は、`PhaseSink` を実装すればフェーズも受け取る。
+
 ## セッションの進み方
 
 - セッションは、時計がどの値のときに始めてもよい。記録には渡した時刻がそのまま残り、スケジュールには
@@ -77,6 +113,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 - 強化子の提示中の反応は記録するが、スケジュールには渡さない。
 - 強化子の提示が終わると、その時刻で終了条件とスケジュールを評価する。そこで次の強化子が
   始まることがある。
+- `SessionRunner` では、`start` の前の反応と時間の刻みは誤りになり、2 回目の `start` も誤りになる。
+  セッションが終わった後の反応は、記録も計数もしない。スケジュールの無いフェーズの中は別。
 - `Concurrent` の spec は成分ごとに操作体を 1 つ持ち、成分を書いた順に 0 から番号を付ける。
   ほかの spec の操作体は 1 つ。
 - `Concurrent` の強化子は、それを生んだ成分の操作体で記録する。別の操作体への反応の後や、
@@ -88,11 +126,22 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ## フェーズの進み方
 
+`run_phases` のとき:
+
 - フェーズごとに新しいセッションになる。スケジュールは最初から始まり、反応と強化の番号は 1 から、
   時間の上限はフェーズの始めから数える。
 - 仮想被験体と時計は次のフェーズに続く。そのため、操作体は全部のフェーズで同じにする。
   `Concurrent` をどのフェーズにも使わないか、全部のフェーズに同じ成分の数で使う。
 - 1 フェーズの記録は、文脈の名前つきの `phase_enter`、刺激ごとの `stimulus_on`、セッション、
-  同じ順の刺激ごとの `stimulus_off`、`phase_exit`。
+  同じ順の刺激ごとの `stimulus_off`、何で終わったか（`reinforcers` か `time`）を書いた `phase_exit`。
 - 刺激はフェーズの間ずっとついている。反応や強化に連動する刺激と `component_change` の記録は
   含まない。
+
+`SessionRunner` のとき:
+
+- `begin_phase` で始めたフェーズにはスケジュールが無い。その反応は記録し、`phases()` で数える。
+  反応の要求数には入らず、その時間も間隔や時間の上限に入らない。置けるのは開始の前か、セッションが
+  終わった後で、`end_phase` で終える。`end_phase` には何で終わったか（`experimenter`・`time`・
+  `responses`、またはほかの語）を渡す。
+- `start_as_phase` は、セッション自体をフェーズとして記録する。フェーズはセッションと一緒に終わる。
+- 1 つの runner が走らせるセッションは 1 つ。反応の番号は、フェーズとセッションを通して続ける。
