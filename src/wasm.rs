@@ -171,7 +171,7 @@ fn exit(reinforcers: Option<u64>, time: Option<f64>) -> Result<Option<ExitCondit
 
 /// Run a session of a contingency-dsl schedule on a virtual subject and return
 /// its OKL v1 log: the one `operant-rs run` writes, except that the last digit
-/// of a time or a potency can differ (see the README).
+/// of a time or a potency can differ (see docs/en/python-parity.md).
 #[wasm_bindgen(js_name = "runVirtual")]
 pub fn run_virtual(
     #[wasm_bindgen(unchecked_param_type = "string")] schedule: &JsValue,

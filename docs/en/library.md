@@ -1,0 +1,103 @@
+# As a Rust library
+
+:jp: [日本語版](../ja/library.md)
+
+The crate is named `experiment-core`:
+
+```toml
+[dependencies]
+experiment-core = { git = "https://github.com/OperantKit/experiment-core-rs" }
+serde_json = { version = "1", features = ["preserve_order"] }
+```
+
+Run FR 3 for five reinforcers with a subject that responds five times a second
+on average:
+
+```rust,no_run
+use experiment_core::{run_session, ExitCondition, RunOptions, SubjectConfig};
+use serde_json::json;
+use std::{fs::File, io::BufWriter};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    run_session(
+        &json!({"type": "FR", "params": {"n": 3}}),
+        ExitCondition::ReinforcementCount(5),
+        &SubjectConfig { rate_hz: 5.0, seed: 1 },
+        &RunOptions::default(),
+        BufWriter::new(File::create("fr3.txt")?),
+    )?;
+    Ok(())
+}
+```
+
+Run several phases into one log, with the stimuli that are on during each:
+
+```rust,no_run
+use experiment_core::{run_phases, ExitCondition, Phase, RunOptions, SubjectConfig};
+use serde_json::json;
+use std::{fs::File, io::BufWriter};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let phases = [
+        Phase {
+            label: "acquisition".into(),
+            context: Some("A".into()),
+            stimuli: vec!["houselight".into()],
+            spec: json!({"type": "VI", "params": {"mean_interval": 10.0, "seed": 7}}),
+            exit: ExitCondition::ReinforcementCount(5),
+        },
+        Phase {
+            label: "extinction".into(),
+            context: Some("B".into()),
+            stimuli: vec![],
+            spec: json!({"type": "EXT", "params": {}}),
+            exit: ExitCondition::TimeLimit(60.0),
+        },
+    ];
+    run_phases(
+        &phases,
+        &SubjectConfig { rate_hz: 1.0, seed: 2 },
+        &RunOptions::default(),
+        BufWriter::new(File::create("phases.txt")?),
+    )?;
+    Ok(())
+}
+```
+
+To respond from something other than the virtual subject, drive a
+`SessionRunner` yourself: `start`, then `handle_response` (or
+`handle_response_on`), `handle_tick` and `end_reinforcement`. It hands every
+event to any `session_recorder::EventSink`.
+
+## How a session goes
+
+- The session may start at any clock reading. The log keeps the times passed in,
+  and the schedule is stepped with the seconds since `start`, so an FI, VI or RI
+  interval is timed from the start of the session, or of the phase.
+- The exit condition is checked before the schedule is stepped.
+- Under a time limit, a response at or after the limit is not recorded; it ends
+  the session at its time. A reinforcer being delivered is not cut short.
+- Responses during a reinforcer are recorded but not given to the schedule.
+- When a reinforcer ends, the exit condition and the schedule are evaluated at
+  once, so another reinforcer can start at that moment.
+- A `Concurrent` spec has one operandum per component, numbered from 0 in the
+  order the components are written. Any other spec has one operandum.
+
+The virtual subject makes no response during a reinforcer, and `run_virtual`
+sends no time ticks. A reinforcer that is due by time alone (FT, VT) therefore
+starts at the next response, or when the reinforcer before it ends. This is
+what `operant run` does with its virtual subject.
+
+## How phases go
+
+- Each phase is a new session: the schedule starts fresh, responses and
+  reinforcers are numbered from 1, and a time limit counts from the start of the
+  phase.
+- The virtual subject and the clock go on from phase to phase. All phases
+  therefore need the same operanda: no phase is `Concurrent`, or all are, with
+  the same number of components.
+- The records of a phase are `phase_enter` with the name of the context,
+  `stimulus_on` for each stimulus, the session, `stimulus_off` for each stimulus
+  in the same order, and `phase_exit`.
+- A stimulus is on for the whole phase. Stimuli that follow responses or
+  reinforcers are not included, nor are `component_change` records.

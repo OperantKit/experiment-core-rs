@@ -1,4 +1,4 @@
-`operant-rs` runs a session from contingency-dsl text, without Python. Unpack the archive for your system and run it; the README inside has the options.
+`operant-rs` runs a session from contingency-dsl text, without Python. Unpack the archive for your system and run it; `operant-rs run --help` has the options.
 
 | File | For |
 |---|---|

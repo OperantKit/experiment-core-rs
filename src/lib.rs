@@ -30,8 +30,12 @@
 #![warn(missing_docs)]
 
 #[cfg(doctest)]
-#[doc = include_str!("../README.md")]
-struct ReadmeDoctests;
+#[doc = include_str!("../docs/en/library.md")]
+struct LibraryDoctests;
+
+#[cfg(doctest)]
+#[doc = include_str!("../docs/ja/library.md")]
+struct LibraryJaDoctests;
 
 mod delay;
 mod drive;

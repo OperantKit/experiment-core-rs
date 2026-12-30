@@ -27,6 +27,7 @@ on:
       - "Cargo.*"
       - "LICENSE"
       - "README*"
+      - "docs/**"
       - "scripts/**"
       - "src/**"
       - "tests/**"
