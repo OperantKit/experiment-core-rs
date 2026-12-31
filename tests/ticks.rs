@@ -104,6 +104,10 @@ fn fr(n: u32) -> Value {
     json!({"type": "FR", "params": {"n": n}})
 }
 
+fn ft(interval: f64) -> Value {
+    json!({"type": "FT", "params": {"interval": interval}})
+}
+
 #[test]
 fn ticks_fr() {
     check(
@@ -161,5 +165,37 @@ fn ticks_conc() {
             Tick(4.5),
             End(5.0),
         ],
+    );
+}
+
+/// Time completes the component of `c0`, once after a response on `c1` and
+/// once after one on `c0`. Both reinforcers are of `c0`.
+#[test]
+fn ticks_conc_delayed() {
+    let delayed = json!({"type": "Tandem", "params": {"components": [fr(1), ft(5.0)]}});
+    check(
+        "ticks_conc_delayed",
+        json!({"type": "Concurrent", "params": {"components": {"c0": delayed, "c1": fr(5)}}}),
+        2,
+        &[
+            ResponseOn(0, 1.0),
+            ResponseOn(1, 3.0),
+            Tick(6.0),
+            End(7.0),
+            ResponseOn(0, 8.0),
+            Tick(13.0),
+            End(14.0),
+        ],
+    );
+}
+
+/// A reinforcer that comes before any response is delivered.
+#[test]
+fn ticks_conc_before_responses() {
+    check(
+        "ticks_conc_before_responses",
+        json!({"type": "Concurrent", "params": {"components": {"c0": fr(5), "c1": ft(5.0)}}}),
+        1,
+        &[Tick(0.0), Tick(5.0), End(6.0)],
     );
 }

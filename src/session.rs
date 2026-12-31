@@ -1,6 +1,7 @@
 use crate::delay::DelayFunction;
 use crate::error::SessionError;
 use crate::exit::ExitCondition;
+use contingency::types::{MetaValue, Outcome};
 use contingency::{from_spec, ResponseEvent as ScheduleResponse, Schedule};
 use serde_json::Value;
 use session_recorder::{
@@ -43,7 +44,6 @@ pub struct Session {
     components: Option<Vec<String>>,
     component_responses: Vec<u64>,
     pending_operandum: Option<usize>,
-    last_intended_operandum: Option<usize>,
     last_reinforced_operandum: Option<usize>,
 }
 
@@ -76,7 +76,6 @@ impl Session {
             components,
             component_responses: vec![0; n],
             pending_operandum: None,
-            last_intended_operandum: None,
             last_reinforced_operandum: None,
         })
     }
@@ -140,7 +139,6 @@ impl Session {
         self.check_operandum(operandum)?;
         self.component_responses[operandum] += 1;
         self.pending_operandum = Some(operandum);
-        self.last_intended_operandum = Some(operandum);
         let total = self.component_responses.iter().sum();
         self.update(timestamp, total)
     }
@@ -174,14 +172,14 @@ impl Session {
             time: elapsed,
             operandum: self.operandum_name(operandum).to_string(),
         });
-        let reinforced = self.schedule.step(elapsed, event.as_ref())?.reinforced;
-        if !reinforced {
+        let outcome = self.schedule.step(elapsed, event.as_ref())?;
+        if !outcome.reinforced {
             return Ok(());
         }
         if self.is_concurrent() {
-            // Credited to the operandum of the last response; before any
-            // response there is none to credit and nothing is delivered.
-            if let Some(i) = self.last_intended_operandum {
+            // Time can complete a component after a response on another
+            // operandum.
+            if let Some(i) = self.producing_operandum(&outcome) {
                 self.start_reinforcement(timestamp, Some(i));
             }
         } else {
@@ -229,6 +227,14 @@ impl Session {
             ))),
             Some(_) => Ok(()),
         }
+    }
+
+    /// The operandum whose component produced the reinforcer.
+    fn producing_operandum(&self, outcome: &Outcome) -> Option<usize> {
+        let Some(MetaValue::Str(name)) = outcome.meta.get("operandum") else {
+            return None;
+        };
+        self.components.as_ref()?.iter().position(|n| n == name)
     }
 
     fn operandum_name(&self, operandum: Option<usize>) -> &str {

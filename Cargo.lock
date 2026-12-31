@@ -144,7 +144,7 @@ checksum = "1d07550c9036bf2ae0c684c4297d503f838287c83c53686d05370d0e139ae570"
 [[package]]
 name = "contingency"
 version = "0.1.0"
-source = "git+https://github.com/OperantKit/contingency-rs?rev=6064acb077d86fbb00f7af0b594740d293a884f2#6064acb077d86fbb00f7af0b594740d293a884f2"
+source = "git+https://github.com/OperantKit/contingency-rs?rev=7727fc0fb48da430971eff3f76741a5fe8255f88#7727fc0fb48da430971eff3f76741a5fe8255f88"
 dependencies = [
  "anyhow",
  "cbindgen",
@@ -163,7 +163,7 @@ dependencies = [
 [[package]]
 name = "contingency-dsl"
 version = "0.1.0"
-source = "git+https://github.com/OperantKit/contingency-dsl-rs?tag=v0.1.1#5ca262b3d37eb7cf99f81d2682d28514c9dbc917"
+source = "git+https://github.com/OperantKit/contingency-dsl-rs?rev=5e8e4d237c42ba9461c4b6a02c93d8b4fc9063bc#5e8e4d237c42ba9461c4b6a02c93d8b4fc9063bc"
 
 [[package]]
 name = "equivalent"

@@ -1,0 +1,28 @@
+# OKL v1
+# session_name = "ticks_conc_delayed"
+# clock_type = "ManualClock"
+# session_start = 0.0
+# events:
+#   response          : id:int operandum:int? device_time:float?
+#   reinforcer_start  : id:int potency:float operandum:int?
+#   reinforcer_end    : id:int operandum:int?
+#   state_change      : from:str to:str
+#   component_change  : from:str to:str
+#   phase_enter       : label:str name:str? time:str? location:str? cue:str?
+#   phase_exit        : label:str
+#   stimulus_on       : stimulus:str
+#   stimulus_off      : stimulus:str
+# ---
+0.0	state_change	IDLE	RUNNING
+1.0	response	1	0	-
+3.0	response	2	1	-
+6.0	reinforcer_start	1	0.22313016014842982	0
+6.0	state_change	RUNNING	REINFORCING
+7.0	reinforcer_end	1	0
+7.0	state_change	REINFORCING	RUNNING
+8.0	response	3	0	-
+13.0	reinforcer_start	2	0.0820849986238988	0
+13.0	state_change	RUNNING	REINFORCING
+14.0	reinforcer_end	2	0
+14.0	state_change	REINFORCING	RUNNING
+14.0	state_change	RUNNING	FINISHED

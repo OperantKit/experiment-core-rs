@@ -12,7 +12,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from contingency.schedules import FR, FT, Concurrent
+from contingency.schedules import FR, FT, Concurrent, Tandem
 from experiment_core import ReinforcementCountExit
 from session_recorder import OklSink
 from session_runner import SessionConfig, SessionRunner
@@ -61,6 +61,24 @@ RUNS = {
             ("tick", 4.5),
             ("end", 5.0),
         ],
+    ),
+    "ticks_conc_delayed": (
+        lambda: Concurrent({"c0": Tandem([FR(1), FT(5.0)]), "c1": FR(5)}),
+        2,
+        [
+            ("response", 1.0, 0),
+            ("response", 3.0, 1),
+            ("tick", 6.0),
+            ("end", 7.0),
+            ("response", 8.0, 0),
+            ("tick", 13.0),
+            ("end", 14.0),
+        ],
+    ),
+    "ticks_conc_before_responses": (
+        lambda: Concurrent({"c0": FR(5), "c1": FT(5.0)}),
+        1,
+        [("tick", 0.0), ("tick", 5.0), ("end", 6.0)],
     ),
 }
 

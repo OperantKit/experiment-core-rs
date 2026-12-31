@@ -82,6 +82,9 @@ event to any `session_recorder::EventSink`.
   once, so another reinforcer can start at that moment.
 - A `Concurrent` spec has one operandum per component, numbered from 0 in the
   order the components are written. Any other spec has one operandum.
+- A reinforcer of `Concurrent` is recorded with the operandum whose component
+  produced it. Time can complete a component after a response on another
+  operandum, or before any response.
 
 The virtual subject makes no response during a reinforcer, and `run_virtual`
 sends no time ticks. A reinforcer that is due by time alone (FT, VT) therefore
