@@ -62,7 +62,7 @@ const log = runVirtual("FR 3", { exitReinforcers: 5, rateHz: 5, seed: 1 });
 ```js
 const session = new Session("FR 2", { exitReinforcers: 10, clock: "performance.now" });
 session.start(0);
-session.respond(0.8);            // 並立スケジュールでは respond(時刻, 操作体の番号)
+session.respond(0.8);            // 並立スケジュールでは respond(時刻, オペランダムの番号)
 session.respond(1.4);
 session.state;                   // "REINFORCING"
 session.endReinforcement(2.4);
@@ -75,5 +75,5 @@ session.log;                     // ここまでの OKL v1 の記録
 誤りになる。指定は名前まで検査する。エンジンのクラス（`Schedule`・`ResponseEvent`・`Outcome`・`Reinforcer`）も、
 上の 2 つと一緒に export される。
 
-[`wasm/examples/index.html`](../../wasm/examples/index.html) は、スケジュールを走らせ、操作体ごとにボタンを
+[`wasm/examples/index.html`](../../wasm/examples/index.html) は、スケジュールを走らせ、オペランダムごとにボタンを
 出すページ。`scripts/build_npm.sh web` のあと、このディレクトリを HTTP で配って開く。

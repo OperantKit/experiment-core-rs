@@ -77,7 +77,22 @@ pub fn compare(name: &str, log: &[u8]) {
         std::fs::write(&path, log).unwrap();
         return;
     }
-    let expected = std::fs::read(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
+    compare_with(name, log, &path);
+}
+
+/// `log` equals the log `name` of a session of trials, byte for byte. Those logs
+/// were written by the Python packages (`tests/fixtures/okl/SOURCES.md`), so
+/// `UPDATE_FIXTURES` leaves them alone.
+pub fn compare_trials(name: &str, log: &[u8]) {
+    let path = format!(
+        "{}/tests/fixtures/okl/trials/{name}.txt",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    compare_with(name, log, &path);
+}
+
+fn compare_with(name: &str, log: &[u8], path: &str) {
+    let expected = std::fs::read(path).unwrap_or_else(|e| panic!("{path}: {e}"));
     let (got, want) = (
         String::from_utf8_lossy(log),
         String::from_utf8_lossy(&expected),

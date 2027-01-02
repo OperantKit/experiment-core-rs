@@ -8,16 +8,21 @@
 [operantkit-cli](https://github.com/OperantKit/operantkit-cli) の試験が、同じセッションを Python で走らせ、
 ヘッダの `version.` の行を除いて記録を比べる:
 
-- `operantkit run` の 20 のセッション（FR、seed つきの VI 2 つ、切り替え遅延つきの並立 VI VI と並立 VI FR、FT 2 つ、FI、
-  seed つきの VR、EXT、見本合わせ 7 つ、Go/NoGo 3 つ）。[`operantkit`](https://github.com/OperantKit/operantkit) にも同じ物がある。
-- DSL では書けない設定の見本合わせの 3 つ（見本の提示時間と保持時間、保持時間だけ、制限の無い選択）。
+- `operantkit run` の 10 のセッション（FR、seed つきの VI 2 つ、切り替え遅延つきの並立 VI VI と並立 VI FR、FT 2 つ、FI、
+  seed つきの VR、EXT）。[`operantkit`](https://github.com/OperantKit/operantkit) にも同じ物がある。
 - 複数のフェーズの 2 つ（VI のあと EXT 2 つ、並立のフェーズ 3 つ）と、前後にスケジュールの無いフェーズを置いた 1 つ。
 - 強化子の提示中などに時間の刻みを入れて、手で進めた 5 つ。
+
+試行のセッションは向きが逆になる。`tests/fixtures/okl/trials` の記録は operantkit-cli が書いた物で、この crate の
+試験が自分の記録をそれと比べる:
+
+- `operantkit run` の 10 のセッション（見本合わせ 7 つ、Go/NoGo 3 つ）。`operantkit` にも同じ物がある。
+- DSL では書けない設定の見本合わせの 3 つ（見本の提示時間と保持間隔、保持間隔だけ、制限の無い選択）。
 
 反応間時間の対数と potency の指数は実行環境の数学ライブラリを使うので、末尾の桁は CPU で変わりうる。
 基準の記録は macOS の arm64 で書いた物で、そこでは Python も同じバイト列になる。ほかの環境では、数の末尾の桁の違いを認める。
 x86_64 向けに build しても 31 の記録は全部一致するが、ほかのセッションでは、1 未満の potency の末尾の桁が違うことがある。
-WebAssembly では、最も近い倍精度に丸める自前の対数を使う。`operantkit run` の初めの 10 の記録は全部一致する。
+WebAssembly では、最も近い倍精度に丸める自前の対数を使う。試行の無い `operantkit run` の 10 の記録は全部一致する。
 ランダムな 600 のセッションを macOS の `operantkit` と比べると、597 が一致し、3 は数の一部の末尾の桁だけが違った。
 ランダムな 300 の試行のセッションでは、285 が一致し、15 は末尾の桁だけが違った。
 

@@ -3,7 +3,7 @@
 
 mod common;
 
-use common::compare;
+use common::compare_trials;
 use experiment_core::{run_program, ExitCondition, ProgramOptions, SubjectConfig};
 use ExitCondition::{ReinforcementCount, TimeLimit, TrialCount};
 
@@ -28,7 +28,7 @@ fn seeded(expression: &str, seed: u64) -> String {
 fn check(name: &str, expression: &str, schedule_seed: u64, options: &ProgramOptions) {
     let mut log = Vec::new();
     run_program(&seeded(expression, schedule_seed), options, &mut log).unwrap();
-    compare(name, &log);
+    compare_trials(name, &log);
 }
 
 #[test]

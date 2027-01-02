@@ -14,7 +14,7 @@ use session_recorder::{read_str, OnUnknown, Value as Meta};
 use std::collections::VecDeque;
 use ExitCondition::{ReinforcementCount, TimeLimit, TrialCount};
 
-/// The sessions of a virtual subject in `tests/fixtures/okl`, with what their
+/// The sessions of a virtual subject in `tests/fixtures/okl/trials`, with what their
 /// logs do not say.
 fn references() -> Vec<Reference> {
     let types = json!([
@@ -62,7 +62,7 @@ impl Reference {
     /// Without `spec` the log has the program.
     fn read(name: &'static str, spec: Option<Value>, exit: ExitCondition) -> Self {
         let path = format!(
-            "{}/tests/fixtures/okl/{name}.txt",
+            "{}/tests/fixtures/okl/trials/{name}.txt",
             env!("CARGO_MANIFEST_DIR")
         );
         let log = std::fs::read_to_string(path).unwrap();
@@ -304,6 +304,19 @@ fn three_keys() -> (ApparatusInfo, TrialSetup) {
     (info, setup)
 }
 
+/// Go/NoGo with a tone and a noise.
+fn one_lever() -> (ApparatusInfo, TrialSetup) {
+    let info = ApparatusInfo {
+        inputs: names(&["lever"]),
+        outputs: names(&["tone", "noise", "feeder"]),
+    };
+    let stimuli = vec![
+        stimulus("go", None, "tone"),
+        stimulus("nogo", None, "noise"),
+    ];
+    (info, setup(stimuli))
+}
+
 /// The correct comparison is red, on `choice_1`.
 fn red_on_the_right() -> Value {
     json!({"n_comparisons": 2, "iti": 2.0, "seed": 1, "shuffle_positions": false,
@@ -423,14 +436,7 @@ fn the_header_has_the_tables() {
     );
 
     let spec = json!({"type": "GoNoGo", "params": {"seed": 1}});
-    let info = ApparatusInfo {
-        inputs: names(&["lever"]),
-        outputs: names(&["tone", "noise", "feeder"]),
-    };
-    let setup = self::setup(vec![
-        stimulus("go", None, "tone"),
-        stimulus("nogo", None, "noise"),
-    ]);
+    let (info, setup) = one_lever();
     let log = run(&spec, TrialCount(1), info, vec![], &setup).log;
     assert_eq!(
         read_str(&log, OnUnknown::Error).unwrap().meta.metadata,
@@ -550,14 +556,7 @@ fn a_response_read_at_the_end_of_a_phase_was_made_in_it() {
     assert!(rows.contains(&"4.0\ttrial_end\t2\ttrue\tcorrect\tchoice_1".to_string()));
 
     // The window of each trial ends at 5 from its start.
-    let info = ApparatusInfo {
-        inputs: names(&["lever"]),
-        outputs: names(&["tone", "noise", "feeder"]),
-    };
-    let setup = self::setup(vec![
-        stimulus("go", None, "tone"),
-        stimulus("nogo", None, "noise"),
-    ]);
+    let (info, setup) = one_lever();
     let spec = json!({"type": "GoNoGo", "params": {"seed": 1}});
     let run = self::run(&spec, TrialCount(1), info, vec![(4.9, press(0))], &setup);
     run.result.unwrap();
@@ -691,8 +690,19 @@ fn count(
     refuses: bool,
     clock: &mut dyn Clock,
 ) -> (Counting, Run) {
+    let apparatus = ScriptedApparatus::new(three_keys().0, vec![]);
+    count_on(apparatus, setup, spec, refuses, clock)
+}
+
+fn count_on(
+    apparatus: ScriptedApparatus,
+    setup: &TrialSetup,
+    spec: &Value,
+    refuses: bool,
+    clock: &mut dyn Clock,
+) -> (Counting, Run) {
     let mut apparatus = Counting {
-        apparatus: ScriptedApparatus::new(three_keys().0, vec![]),
+        apparatus,
         opened: 0,
         closed: 0,
         refuses,
@@ -730,6 +740,167 @@ fn an_apparatus_that_was_opened_is_closed() {
     assert_eq!(run.log, "");
 }
 
+/// What fails here is the link of the keys, so the lights can still be switched.
+#[test]
+fn after_an_error_the_stimuli_are_off_and_the_apparatus_is_closed() {
+    let (info, setup) = three_keys();
+    let outputs = info.outputs.clone();
+    let script = vec![(1.0, keys_down())];
+    let spec = matching(red_on_the_right());
+    let apparatus = ScriptedApparatus::new(info, script);
+    let (apparatus, run) = count_on(apparatus, &setup, &spec, false, &mut ManualClock(0.0));
+    assert!(matches!(run.result, Err(SessionError::Apparatus(_))));
+    assert_eq!((apparatus.opened, apparatus.closed), (1, 1));
+    let commands: Vec<_> = apparatus
+        .apparatus
+        .commands()
+        .iter()
+        .map(|c| (c.time, outputs[c.output].as_str(), c.command))
+        .collect();
+    use OutputCommand::{Off, On};
+    assert_eq!(
+        commands,
+        [
+            (0.0, "center_red", On),
+            (0.0, "left_green", On),
+            (0.0, "right_red", On),
+            (1.0, "center_red", Off),
+            (1.0, "left_green", Off),
+            (1.0, "right_red", Off),
+        ]
+    );
+}
+
+fn keys_down() -> ApparatusEvent {
+    ApparatusEvent::LinkDown {
+        inputs: vec![0, 1, 2],
+        outputs: vec![],
+        operation: Operation::Read,
+        cause: "unplugged".into(),
+    }
+}
+
+/// What is there at the first look happened before the first stimulus.
+#[test]
+fn the_first_look_comes_before_the_first_trial() {
+    let (info, setup) = three_keys();
+    let spec = matching(red_on_the_right());
+    // The response of before the session is no choice, and is not in the log.
+    let script = vec![(0.0, press(0)), (1.0, press(2))];
+    let early = run(&spec, TrialCount(1), info.clone(), script, &setup);
+    early.result.unwrap();
+    let responses: Vec<_> = rows(&early.log)
+        .into_iter()
+        .filter(|row| row.contains("\tresponse\t"))
+        .collect();
+    assert_eq!(responses, ["1.0\tresponse\t1\t1\t-"]);
+
+    // A link that is down then stops the session before anything is shown.
+    let down = run(&spec, TrialCount(1), info, vec![(0.0, keys_down())], &setup);
+    assert!(down.result.unwrap_err().to_string().contains("unplugged"));
+    assert_eq!(rows(&down.log), [""; 0]);
+    assert_eq!(down.commands, [""; 0]);
+}
+
+/// A tone on Go trials and a noise on NoGo trials.
+#[test]
+fn go_and_nogo_have_their_own_outputs() {
+    let (info, setup) = one_lever();
+    let spec = json!({"type": "GoNoGo", "params": {"seed": 1, "response_window": 1.0, "iti": 1.0}});
+    let run = run(&spec, TrialCount(12), info, vec![], &setup);
+    run.result.unwrap();
+    let mut want = vec![];
+    for row in rows(&run.log) {
+        let columns: Vec<_> = row.split('\t').collect();
+        if columns[1] == "trial_start" {
+            let output = match columns[3] {
+                "go" => "tone",
+                "nogo" => "noise",
+                other => panic!("{other}"),
+            };
+            let start: f64 = columns[0].parse().unwrap();
+            want.push(format!("{start} {output} on"));
+            want.push(format!("{} {output} off", start + 1.0));
+        }
+    }
+    assert_eq!(run.commands, want);
+    for output in ["tone", "noise"] {
+        assert!(run.commands.iter().any(|c| c.contains(output)), "{output}");
+    }
+}
+
+/// The colors change places from trial to trial, and the lights with them.
+#[test]
+fn the_lights_follow_the_positions_of_the_comparisons() {
+    let (info, setup) = three_keys();
+    let colors = ["red", "green"];
+    let types = colors.map(|c| json!({"sample": c, "correct": c, "comparisons": colors}));
+    let spec = matching(json!({"n_comparisons": 2, "iti": 1.0, "seed": 3,
+        "choice_timeout": 1.0, "trial_types": types}));
+    let run = run(&spec, TrialCount(16), info, vec![], &setup);
+    run.result.unwrap();
+    let mut seen = std::collections::BTreeSet::new();
+    for row in rows(&run.log) {
+        let columns: Vec<_> = row.split('\t').collect();
+        if columns[1] != "trial_start" {
+            continue;
+        }
+        let start: f64 = columns[0].parse().unwrap();
+        let on = |name: &str| run.commands.contains(&format!("{start} {name} on"));
+        let (sample, other) = if on("center_red") {
+            ("red", "green")
+        } else {
+            ("green", "red")
+        };
+        let (correct, wrong) = match columns[3] {
+            "choice_0" => ("left", "right"),
+            _ => ("right", "left"),
+        };
+        for (key, color, lit) in [
+            ("center", sample, true),
+            ("center", other, false),
+            (correct, sample, true),
+            (correct, other, false),
+            (wrong, other, true),
+            (wrong, sample, false),
+        ] {
+            assert_eq!(on(&format!("{key}_{color}")), lit, "{row}: {key} {color}");
+        }
+        seen.insert((sample, correct));
+    }
+    assert_eq!(seen.len(), 4, "{seen:?}");
+}
+
+/// The ceiling falls on the start of a trial: what begins there is in the log,
+/// and nothing after it.
+#[test]
+fn a_ceiling_at_the_end_of_a_trial() {
+    let (info, setup) = one_lever();
+    let mut log = Vec::new();
+    run_trials_on(
+        &json!({"type": "GoNoGo", "params": {"seed": 1, "response_window": 3.0, "iti": 4.0}}),
+        TrialCount(50),
+        &mut ScriptedApparatus::new(info, vec![]),
+        &mut ManualClock(0.0),
+        &setup,
+        &RunOptions {
+            max_duration: Some(7.0),
+            ..RunOptions::default()
+        },
+        &mut log,
+    )
+    .unwrap();
+    let rows = rows(&String::from_utf8(log).unwrap());
+    assert!(
+        rows[rows.len() - 2].starts_with("7.0\ttrial_start\t2\t"),
+        "{rows:?}"
+    );
+    assert!(
+        rows[rows.len() - 1].starts_with("7.0\tstimulus_on\t"),
+        "{rows:?}"
+    );
+}
+
 /// A host that was away for a whole trial has not presented it.
 #[test]
 fn a_trial_that_was_passed_over_is_an_error() {
@@ -743,14 +914,7 @@ fn a_trial_that_was_passed_over_is_an_error() {
             self.0.wait(seconds + jump);
         }
     }
-    let info = ApparatusInfo {
-        inputs: names(&["lever"]),
-        outputs: names(&["tone", "noise", "feeder"]),
-    };
-    let setup = setup(vec![
-        stimulus("go", None, "tone"),
-        stimulus("nogo", None, "noise"),
-    ]);
+    let (info, setup) = one_lever();
     let spec = json!({"type": "GoNoGo", "params": {"seed": 1}});
     let error = run_trials_on(
         &spec,
@@ -836,4 +1000,68 @@ fn tables_that_do_not_fit_are_refused() {
         assert!(error.to_string().contains(message), "{i}: {error}");
         assert_eq!((run.log.as_str(), apparatus.opened), ("", 0), "{message}");
     }
+}
+
+/// Where the positions are shuffled, which they are if the spec does not say, each
+/// comparison can come on at each place.
+#[test]
+fn a_shuffled_comparison_needs_an_output_at_each_place() {
+    let mut params = red_on_the_right();
+    params.as_object_mut().unwrap().remove("shuffle_positions");
+    let spec = matching(params);
+    let full = three_keys().1;
+    let (_, run) = count(&full, &spec, false, &mut ManualClock(0.0));
+    run.result.unwrap();
+    // The spec lists red second and green first.
+    for (place, color) in [("choice_0", "red"), ("choice_1", "green")] {
+        let mut setup = full.clone();
+        setup
+            .stimuli
+            .retain(|s| (s.place.as_str(), s.stimulus.as_deref()) != (place, Some(color)));
+        assert_eq!(setup.stimuli.len(), 5);
+        let (apparatus, run) = count(&setup, &spec, false, &mut ManualClock(0.0));
+        let error = run.result.unwrap_err().to_string();
+        assert!(error.contains(&format!("{place} {color}")), "{error}");
+        assert_eq!((run.log.as_str(), apparatus.opened), ("", 0));
+    }
+}
+
+/// The names are keys in the header, so they have to be readable there.
+#[test]
+fn a_name_that_cannot_be_a_key_of_the_header_is_refused() {
+    let spec = json!({"type": "GoNoGo", "params": {"seed": 1}});
+    for name in ["a=b", "a\nb", "a\rb", " a", "a ", "\ta", ""] {
+        for place in ["input", "stimulus", "reinforcer"] {
+            let (mut info, mut setup) = one_lever();
+            match place {
+                "input" => info.inputs[0] = name.to_string(),
+                "stimulus" => {
+                    info.outputs[0] = name.to_string();
+                    setup.stimuli[0].output = name.to_string();
+                }
+                _ => {
+                    info.outputs[2] = name.to_string();
+                    setup.reinforcer = name.to_string();
+                }
+            }
+            let run = run(&spec, TrialCount(1), info, vec![], &setup);
+            let error = run.result.expect_err(name);
+            assert!(matches!(error, SessionError::Config(_)), "{error:?}");
+            assert!(error.to_string().contains(&format!("{name:?}")), "{error}");
+            assert_eq!((run.log.as_str(), run.commands.len()), ("", 0));
+        }
+    }
+    // A space inside is no problem.
+    let (mut info, setup) = one_lever();
+    info.inputs[0] = "left lever".to_string();
+    let run = run(&spec, TrialCount(1), info, vec![], &setup);
+    run.result.unwrap();
+    let meta = read_str(&run.log, OnUnknown::Error).unwrap().meta.metadata;
+    assert_eq!(
+        meta[0],
+        (
+            "input.left lever".to_string(),
+            Meta::Str("main".to_string())
+        )
+    );
 }

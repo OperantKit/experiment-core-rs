@@ -672,3 +672,79 @@ fn write_custom<W: Write, const N: usize>(
     let columns = columns.map(|(name, value)| (name.to_string(), value));
     Ok(log.write_custom(now, type_name, &columns)?)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    /// The lengths that the log is timed by are read from the spec. The schedule
+    /// says itself when it goes on, up to what its arithmetic can lose, and the
+    /// two have to agree in every phase and after every outcome.
+    #[test]
+    fn every_phase_lasts_as_long_as_the_schedule_says() {
+        let matching = |params: Value| json!({"type": MATCHING, "params": params});
+        let go_no_go = |params: Value| json!({"type": GO_NO_GO, "params": params});
+        let specs = [
+            matching(json!({"n_comparisons": 2, "seed": 1})),
+            matching(
+                json!({"n_comparisons": 2, "seed": 1, "sample_duration": 1.3,
+                "retention_interval": 2.1, "choice_timeout": 3.7, "iti": 4.9,
+                "consequence_duration": 0.7, "incorrect_duration": 1.9}),
+            ),
+            matching(
+                json!({"n_comparisons": 2, "seed": 1, "observing_response": true,
+                "retention_interval": 2.1, "unlimited_choice": true, "iti": 4.9}),
+            ),
+            go_no_go(json!({"seed": 1})),
+            go_no_go(json!({"seed": 1, "response_window": 1.3, "iti": 2.9,
+                "miss_duration": 0.7, "false_alarm_duration": 1.9})),
+        ];
+        let options = RunOptions::default();
+        for spec in specs {
+            let plan = Plan::new(&spec, ExitCondition::TrialCount(40), &options).unwrap();
+            let meta = session_meta(&options, 0.0);
+            let mut trials = Trials::new(plan, meta, (), Vec::new()).unwrap();
+            let mut now = 0.0;
+            trials.start(now).unwrap();
+            let mut seen = std::collections::BTreeSet::new();
+            while !trials.all_ended() {
+                let (end, schedule) = (
+                    trials.phase_end,
+                    trials.runner.session_mut().schedule_wakes(),
+                );
+                let trial = trials.trial.as_ref().unwrap();
+                let (phase, correct) = (trial.phase.clone(), comparison(&trial.correct));
+                let at = (phase.clone(), trials.outcome.clone());
+                assert!(
+                    end == schedule || (end - schedule).abs() < 1e-6,
+                    "{spec}: {at:?} at {now} ends at {end}, or {schedule}"
+                );
+                seen.insert(at);
+                // Right, wrong and no response in turn, where there is a choice.
+                let turn = trials.ended % 3;
+                let response = match (phase.as_str(), correct) {
+                    ("sample", _) if end.is_infinite() => Some(Operandum::Sample),
+                    ("choice", Some(i)) if turn < 2 => {
+                        Some(Operandum::Comparison((i + turn as usize) % 2))
+                    }
+                    ("choice", Some(i)) if end.is_infinite() => Some(Operandum::Comparison(i)),
+                    ("go" | "nogo", _) if turn < 2 => Some(Operandum::Main),
+                    _ => None,
+                };
+                if let Some(operandum) = response {
+                    now += 0.1;
+                    trials.respond(operandum, now, None).unwrap();
+                } else {
+                    now = end + 1e-7;
+                    trials.tick(now).unwrap();
+                }
+                if trials.is_reinforcing() {
+                    now += options.reinforcer_duration;
+                    trials.end_reinforcement(now).unwrap();
+                }
+            }
+            assert!(seen.len() > 3, "{seen:?}");
+        }
+    }
+}

@@ -2,7 +2,7 @@
 
 mod common;
 
-use common::compare;
+use common::compare_trials;
 use experiment_core::{
     run_phases, run_trials, ExitCondition, Phase, RunOptions, Session, SessionError, SubjectConfig,
     TrialSubject, TrialSubjectConfig,
@@ -52,7 +52,7 @@ fn matching(params: Value) -> Value {
 
 fn check(name: &str, params: Value, exit: ExitCondition, subject: &TrialSubjectConfig) {
     let log = log(&matching(params), exit, subject, &options(name));
-    compare(name, log.as_bytes());
+    compare_trials(name, log.as_bytes());
 }
 
 /// The sample goes off before the comparisons come on.
@@ -145,7 +145,7 @@ fn the_timeout_of_an_error_comes_before_the_iti() {
 
     // A miss and a false alarm have timeouts of their own.
     let spec = json!({"type": "GoNoGo", "params": {"response_window": 2.0, "iti": 4.0,
-        "miss_duration": 1.0, "false_alarm_duration": 3.0, "seed": 4}});
+        "miss_duration": 1.0, "false_alarm_duration": 2.7, "seed": 4}});
     let exit = ExitCondition::TrialCount(12);
     let log = log(&spec, exit, &subject(0.0, 1.0, 2), &options("s"));
     let (starts, ends) = (times(&log, "trial_start"), times(&log, "trial_end"));
@@ -158,10 +158,38 @@ fn the_timeout_of_an_error_comes_before_the_iti() {
     {
         let false_alarm = row.contains("false_alarm");
         seen[usize::from(false_alarm)] += 1;
-        let between = if false_alarm { 7.0 } else { 5.0 };
+        let between = if false_alarm { 6.7 } else { 5.0 };
         assert!((starts[i + 1] - ends[i] - between).abs() < 1e-6, "{row}");
     }
     assert!(seen[0] > 0 && seen[1] > 0, "{seen:?}");
+}
+
+/// The ceiling falls on the start of a trial: what begins there is in the log,
+/// and nothing after it.
+#[test]
+fn a_ceiling_at_the_end_of_a_trial() {
+    let spec = json!({"type": "GoNoGo", "params": {"response_window": 3.0, "iti": 4.0, "seed": 1}});
+    let run = RunOptions {
+        max_duration: Some(7.0),
+        ..options("s")
+    };
+    // The first trial is a Go trial without a response.
+    let log = log(
+        &spec,
+        ExitCondition::TrialCount(50),
+        &subject(0.0, 1.0, 1),
+        &run,
+    );
+    let rows = rows(&log, &[]);
+    assert!(rows.contains(&"3.0\ttrial_end\t1\tfalse\tincorrect\t-".to_string()));
+    assert!(
+        rows[rows.len() - 2].starts_with("7.0\ttrial_start\t2\t"),
+        "{rows:?}"
+    );
+    assert!(
+        rows[rows.len() - 1].starts_with("7.0\tstimulus_on\t"),
+        "{rows:?}"
+    );
 }
 
 #[test]

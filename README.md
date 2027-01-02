@@ -23,7 +23,7 @@ Each line states one event: its time in seconds, its kind, and its details.
 | Property | Statement |
 |---|---|
 | **Reproducibility** | A session with fixed arguments and seeds gives a record of identical bytes on the same platform. |
-| **Reference records** | The sessions in `tests/fixtures/okl` are the reference for other implementations. The Python command `operantkit-py` is tested against them. |
+| **Reference records** | The sessions in `tests/fixtures/okl` are the reference for other implementations. The Python command `operantkit-py` is tested against them. Those of trials, in `trials/`, were written by `operantkit-py`, and this crate is tested against them. |
 | **Habituation kept apart** | Responses in a phase without a schedule, before or after the session, are recorded but not passed to the schedule. |
 | **Isolated delivery** | Responses during a reinforcer are recorded but not passed to the schedule. |
 | **Independence of origin** | The decisions of the schedule do not depend on the value at which the clock starts. |
@@ -53,6 +53,7 @@ Each line states one event: its time in seconds, its kind, and its details.
 | Deciding reinforcement | [contingency-rs](https://github.com/OperantKit/contingency-rs) |
 | Command | [operantkit](https://github.com/OperantKit/operantkit) |
 | **Running sessions** | **experiment-core-rs** |
+| The interface of an apparatus | [experiment-io](https://github.com/OperantKit/experiment-io) |
 | Recording | [session-recorder-rs](https://github.com/OperantKit/session-recorder-rs) |
 | Analysis | [session-analyzer](https://github.com/OperantKit/session-analyzer) |
 

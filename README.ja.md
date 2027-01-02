@@ -23,7 +23,7 @@ tail -n 5 fi60.txt
 | 性質 | 内容 |
 |---|---|
 | **再現性** | 引数と乱数の種を定めたセッションは、同じ環境で、同一のバイト列の記録を与える。 |
-| **基準の記録** | `tests/fixtures/okl` のセッションは、ほかの実装の基準である。Python のコマンド `operantkit-py` は、これと比べて試験される。 |
+| **基準の記録** | `tests/fixtures/okl` のセッションは、ほかの実装の基準である。Python のコマンド `operantkit-py` は、これと比べて試験される。試行の記録 (`trials/`) は `operantkit-py` が書いた物で、この crate の方がそれと比べて試験される。 |
 | **馴化の分離** | セッションの前後の、スケジュールの無いフェーズの反応は、記録するが、スケジュールには渡さない。 |
 | **提示中の隔離** | 強化子の提示中の反応は記録するが、スケジュールには渡さない。 |
 | **始点からの独立** | スケジュールの判定は、時計がどの値で始まっても変わらない。 |
@@ -53,6 +53,7 @@ tail -n 5 fi60.txt
 | 強化の判定 | [contingency-rs](https://github.com/OperantKit/contingency-rs) |
 | コマンド | [operantkit](https://github.com/OperantKit/operantkit) |
 | **セッションの進行** | **experiment-core-rs** |
+| 装置の口 | [experiment-io](https://github.com/OperantKit/experiment-io) |
 | 記録 | [session-recorder-rs](https://github.com/OperantKit/session-recorder-rs) |
 | 分析 | [session-analyzer](https://github.com/OperantKit/session-analyzer) |
 

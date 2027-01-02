@@ -16,6 +16,25 @@ The subjects are simulated with fixed seeds; no recorded data is used.
 | `ft.txt` | a time schedule whose reinforcers start at a response |
 | `cut.txt` | default rate and seed, a quoted name, a longer reinforcer, cut by the time ceiling |
 | `lines.txt` | a program of several lines with declarations; concurrent VI FR with a changeover delay |
+| `phases.txt` | three phases with a context name each, two of them with a stimulus |
+| `phases_conc.txt` | three concurrent phases; one responder per component goes on |
+| `ticks_fr.txt` | driven by hand; ticks while a reinforcer is delivered |
+| `ticks_ft.txt` | the same, with a reinforcer that starts at a tick with potency below 1 |
+| `ticks_conc.txt` | the same on two operanda, with a response during a reinforcer |
+| `habituation.txt` | a concurrent session as a phase, with phases without a schedule before and after it |
+| `ticks_conc_delayed.txt` | time completes a component after a response on the other operandum |
+| `ticks_conc_before_responses.txt` | time completes a component before any response |
+
+## `trials/`
+
+Sessions of trials. Here the Python packages wrote the logs, and the tests of this
+crate compare its logs with them; `UPDATE_FIXTURES` leaves them alone. The logs of
+`trials_*` come from `scripts/write_trial_logs.py`. The others are copies of those in
+`tests/fixtures/okl/trials` of the repository operantkit, whose `cases.json` has the
+arguments.
+
+| File | What it covers |
+|---|---|
 | `mts.txt` | matching-to-sample, correct on about 70 % of the trials, ending by trials |
 | `mts_correct.txt` | the default accuracy, ending by reinforcer count |
 | `mts_wrong.txt` | no trial correct: errors over four comparisons, no reinforcers |
@@ -29,11 +48,3 @@ The subjects are simulated with fixed seeds; no recorded data is used.
 | `trials_delayed.txt` | trial types, a sample period and a retention interval |
 | `trials_unlimited.txt` | a sample period and a choice without a limit, ending by time |
 | `trials_retention.txt` | a retention interval at the start of each trial |
-| `phases.txt` | three phases with a context name each, two of them with a stimulus |
-| `phases_conc.txt` | three concurrent phases; one responder per component goes on |
-| `ticks_fr.txt` | driven by hand; ticks while a reinforcer is delivered |
-| `ticks_ft.txt` | the same, with a reinforcer that starts at a tick with potency below 1 |
-| `ticks_conc.txt` | the same on two operanda, with a response during a reinforcer |
-| `habituation.txt` | a concurrent session as a phase, with phases without a schedule before and after it |
-| `ticks_conc_delayed.txt` | time completes a component after a response on the other operandum |
-| `ticks_conc_before_responses.txt` | time completes a component before any response |
