@@ -218,11 +218,14 @@ impl Wiring {
                 setup.reinforcer
             )));
         }
-        // They are keys of the header.
+        // They are keys of the header, and a log with another character in a key
+        // cannot be read.
+        let in_a_key = |c: char| c.is_alphanumeric() || matches!(c, '_' | '.' | '-');
         for name in info.inputs.iter().chain(&info.outputs) {
-            if name.trim() != name || name.is_empty() || name.contains(['=', '\n', '\r']) {
+            if name.is_empty() || !name.chars().all(in_a_key) {
                 return Err(SessionError::Config(format!(
-                    "the name {name:?} of an input or output cannot be written in the log"
+                    "the name {name:?} of an input or output cannot be written in the log: \
+                     use letters, digits, `_`, `.` and `-`"
                 )));
             }
         }

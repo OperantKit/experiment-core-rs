@@ -235,8 +235,8 @@ fn main() -> Result<(), experiment_core::SessionError> {
   stimulus is a name of theirs; without them the place alone says what comes on. `sample` and
   `comparisons` of the log are then the outputs of these places. A stimulus that the schedule can
   show and that has no output is an error before the session.
-- Both tables are in the header (`input.left = "choice_0"`, `output.left_red = "choice_0 red"`). Check
-  them: with two inputs exchanged the session runs, and scores the wrong side as correct.
+- Both tables are in the header (`input.left = "choice_0"`, `output.left_red = "choice_0 red"`), so
+  the names of the inputs and outputs can have letters, digits, `_`, `.` and `-` only. Check the tables: with two inputs exchanged the session runs, and scores the wrong side as correct.
 - The times are those of the clock when a response was read and a stimulus commanded, not when the
   light came on. A response is read late by up to `poll_interval`. One that is read as a phase ends
   was made before the end, so it belongs to that phase and has the last time in it.

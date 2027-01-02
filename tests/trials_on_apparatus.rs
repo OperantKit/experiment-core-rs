@@ -1030,7 +1030,9 @@ fn a_shuffled_comparison_needs_an_output_at_each_place() {
 #[test]
 fn a_name_that_cannot_be_a_key_of_the_header_is_refused() {
     let spec = json!({"type": "GoNoGo", "params": {"seed": 1}});
-    for name in ["a=b", "a\nb", "a\rb", " a", "a ", "\ta", ""] {
+    for name in [
+        "a=b", "a\nb", "a\rb", " a", "a ", "\ta", "", "a b", "a/b", "a:b",
+    ] {
         for place in ["input", "stimulus", "reinforcer"] {
             let (mut info, mut setup) = one_lever();
             match place {
@@ -1051,16 +1053,16 @@ fn a_name_that_cannot_be_a_key_of_the_header_is_refused() {
             assert_eq!((run.log.as_str(), run.commands.len()), ("", 0));
         }
     }
-    // A space inside is no problem.
+    // What the header can hold comes back from it.
     let (mut info, setup) = one_lever();
-    info.inputs[0] = "left lever".to_string();
+    info.inputs[0] = "レバー_1.left-a".to_string();
     let run = run(&spec, TrialCount(1), info, vec![], &setup);
     run.result.unwrap();
     let meta = read_str(&run.log, OnUnknown::Error).unwrap().meta.metadata;
     assert_eq!(
         meta[0],
         (
-            "input.left lever".to_string(),
+            "input.レバー_1.left-a".to_string(),
             Meta::Str("main".to_string())
         )
     );
