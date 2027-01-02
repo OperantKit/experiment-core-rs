@@ -5,7 +5,7 @@
 ## 同じ点
 
 テストで確かめていること: 10 のセッション（FR、seed つきの VI 2 つ、切り替え遅延つきの並立 VI VI と並立 VI FR、
-FT 2 つ、FI、seed つきの VR、EXT）で、記録が `operantkit-py run` の書いた物とバイト単位で一致する。
+FT 2 つ、FI、seed つきの VR、EXT）で、ヘッダの `version.` の行を除いた記録が、`operantkit-py run` の書いた物とバイト単位で一致する。
 コマンド [`operantkit`](https://github.com/OperantKit/operantkit) は 10 個全部、ライブラリは 8 個を書く。
 `scripts/regen_okl_fixtures.sh` は、インストール済みの Python のコマンドでそのファイルを書き直し、
 変わったら失敗する。

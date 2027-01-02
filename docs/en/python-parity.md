@@ -6,7 +6,7 @@
 
 Checked by the tests: for ten sessions (FR, seeded VI twice, concurrent VI VI and VI FR with a
 changeover delay, FT twice, FI, seeded VR, EXT) the log equals, byte for byte, the one that
-`operantkit-py run` wrote; the command [`operantkit`](https://github.com/OperantKit/operantkit) writes all ten, the library eight. `scripts/regen_okl_fixtures.sh` writes those files again
+`operantkit-py run` wrote, without the `version.` lines of the header; the command [`operantkit`](https://github.com/OperantKit/operantkit) writes all ten, the library eight. `scripts/regen_okl_fixtures.sh` writes those files again
 with the installed Python command and fails if one changes.
 
 No Python command runs phases, so `scripts/phases_reference.py` puts the public

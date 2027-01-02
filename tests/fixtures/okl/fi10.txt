@@ -5,6 +5,7 @@
 # meta:
 #   dsl = "FI 10-s"
 #   decision = "host"
+#   seed = 5
 # events:
 #   response          : id:int operandum:int? device_time:float?
 #   reinforcer_start  : id:int potency:float operandum:int?

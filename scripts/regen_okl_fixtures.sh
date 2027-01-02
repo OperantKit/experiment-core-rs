@@ -32,7 +32,9 @@ write() {
     local name="$1"
     shift
     "$command" run "$@" --output "$work/$name.txt"
-    mv "$work/$name.txt" "tests/fixtures/okl/$name.txt"
+    # The versions say which software wrote the log; the comparison leaves them
+    # out (OperantKitLog, spec/header.md 5.1).
+    grep -v '^#   version\.' "$work/$name.txt" >"tests/fixtures/okl/$name.txt"
 }
 
 regen fr3 5.0 1 --exit-reinforcers 5 'FR3'

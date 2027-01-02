@@ -5,6 +5,7 @@
 # meta:
 #   dsl = "VI 30-s @algorithm(\"fleshler-hoffman\", seed=7)"
 #   decision = "host"
+#   seed = 2
 # events:
 #   response          : id:int operandum:int? device_time:float?
 #   reinforcer_start  : id:int potency:float operandum:int?

@@ -5,6 +5,7 @@
 # meta:
 #   dsl = "@algorithm(\"fleshler-hoffman\", seed=5)\nLH = 2-s\nConc(VI 10-s, FR 5, COD=1-s)"
 #   decision = "host"
+#   seed = 3
 # events:
 #   response          : id:int operandum:int? device_time:float?
 #   reinforcer_start  : id:int potency:float operandum:int?

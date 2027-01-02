@@ -23,7 +23,7 @@ Each line states one event: its time in seconds, its kind, and its details.
 | Property | Statement |
 |---|---|
 | **Reproducibility** | A session with fixed arguments and seeds gives a record of identical bytes on the same platform. |
-| **Identity with Python** | The record has the format and the numbers of `operantkit-py run` in Python, and matches the reference sessions byte for byte. On another platform, the last digit of some numbers can differ. |
+| **Identity with Python** | The record has the format and the numbers of `operantkit-py run` in Python, and matches the reference sessions byte for byte, without the lines that say which software wrote it. On another platform, the last digit of some numbers can differ. |
 | **Habituation kept apart** | Responses in a phase without a schedule, before or after the session, are recorded but not passed to the schedule. |
 | **Isolated delivery** | Responses during a reinforcer are recorded but not passed to the schedule. |
 | **Independence of origin** | The decisions of the schedule do not depend on the value at which the clock starts. |
@@ -43,7 +43,7 @@ Each line states one event: its time in seconds, its kind, and its details.
 
 - Devices are not handled. Sessions on real apparatus are the work of [operantkit-cli](https://github.com/OperantKit/operantkit-cli), the command `operantkit-py`.
 - The simulated subject responds at a constant average rate and does not learn. The record shows the working of the schedule and does not predict the behavior of an animal.
-- `--seed` of the command is the seed of the subject. VI, VR, and VT values change from run to run unless `@algorithm` in the expression fixes their seed.
+- `--seed` of the command is the seed of the subject. VI, VR, and VT values change from run to run unless `@algorithm` in the expression fixes their seed. The record keeps the seed that was used.
 
 ## Position
 

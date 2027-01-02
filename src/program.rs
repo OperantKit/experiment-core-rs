@@ -3,9 +3,11 @@ use crate::error::SessionError;
 use crate::exit::ExitCondition;
 use crate::session::Session;
 use crate::virtual_subject::SubjectConfig;
-use contingency::dsl::{check_annotations, spec_from_dsl_str, BridgeError};
+use contingency::dsl::{
+    check_annotations, spec_from_dsl_str, spec_from_dsl_str_seeded, BridgeError,
+};
 use serde_json::Value;
-use session_recorder::Value as MetaValue;
+use session_recorder::{Provenance, Value as MetaValue};
 use std::io::Write;
 
 /// Steps allowed when a session ends by reinforcers and no limit is given. It
@@ -29,30 +31,55 @@ pub struct ProgramOptions {
     /// Stop the run this many seconds after its start; see
     /// [`RunOptions::max_duration`].
     pub max_duration: Option<f64>,
+    /// Seed for the values that the program gives no seed for. Without it one
+    /// is drawn. The header keeps the one that was used, as `schedule_seed`.
+    pub schedule_seed: Option<u64>,
+    /// Name and version of the software that runs the session, for the header.
+    pub versions: Vec<(String, String)>,
 }
 
-/// The schedule spec of a contingency-dsl program.
+/// The schedule spec of a contingency-dsl program, and the seed of the values
+/// that the program gives no seed for: `schedule_seed`, or a new one. It is
+/// `None` when there are no such values.
 ///
 /// The program needs a schedule: declarations alone are an error. So are
 /// annotations that no extension defines.
-pub fn spec_from_program(program: &str) -> Result<Value, SessionError> {
+pub fn spec_from_program(
+    program: &str,
+    schedule_seed: Option<u64>,
+) -> Result<(Value, Option<i64>), SessionError> {
     let config = |e: BridgeError| SessionError::Config(e.to_string());
     check_annotations(program).map_err(config)?;
-    let spec = spec_from_dsl_str(program).map_err(config)?;
+    let seed = match schedule_seed {
+        Some(seed) => seed,
+        None => draw_seed()?,
+    };
+    let (spec, taken) = spec_from_dsl_str_seeded(program, seed).map_err(config)?;
     // Text with declarations but no schedule reads as EXT. Only such text takes
     // a schedule after it.
     if spec_from_dsl_str(&format!("{program}\nEXT")).is_ok() {
         return Err(SessionError::Config("the program has no schedule".into()));
     }
-    Ok(spec)
+    let seed = i64::try_from(seed).ok().filter(|_| taken);
+    Ok((spec, seed))
+}
+
+/// 32 bits, which every reader of the log can hold exactly.
+fn draw_seed() -> Result<u64, SessionError> {
+    let mut bytes = [0; 4];
+    getrandom::getrandom(&mut bytes)
+        .map_err(|e| SessionError::Config(format!("no seed can be drawn: {e}")))?;
+    Ok(u32::from_le_bytes(bytes).into())
 }
 
 /// The header's `meta:` section of a session that runs `program`.
-pub fn program_meta(program: &str) -> Vec<(String, MetaValue)> {
-    vec![
+pub fn program_meta(program: &str, origin: &Provenance) -> Vec<(String, MetaValue)> {
+    let mut meta = vec![
         ("dsl".to_string(), MetaValue::Str(program.to_string())),
         ("decision".to_string(), MetaValue::Str("host".to_string())),
-    ]
+    ];
+    meta.extend(origin.to_metadata());
+    meta
 }
 
 /// Run one session of a contingency-dsl program on a virtual subject and write
@@ -62,7 +89,14 @@ pub fn run_program<W: Write>(
     options: &ProgramOptions,
     out: W,
 ) -> Result<(), SessionError> {
-    let spec = spec_from_program(program)?;
+    let (spec, schedule_seed) = spec_from_program(program, options.schedule_seed)?;
+    let seed = i64::try_from(options.subject.seed)
+        .map_err(|_| SessionError::Config("the seed of the subject is out of range".into()))?;
+    let origin = Provenance {
+        versions: options.versions.clone(),
+        seed: Some(seed),
+        schedule_seed,
+    };
     let operanda = Session::new(&spec, Some(options.exit))?.operandum_count();
     let run = RunOptions {
         session_name: options.session_name.clone(),
@@ -71,7 +105,7 @@ pub fn run_program<W: Write>(
             .max_steps
             .unwrap_or_else(|| step_limit(options, operanda)),
         max_duration: options.max_duration,
-        meta: program_meta(program),
+        meta: program_meta(program, &origin),
     };
     run_session(&spec, options.exit, &options.subject, &run, out)
 }

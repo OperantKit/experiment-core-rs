@@ -19,11 +19,12 @@ struct Case {
     seed: u64,
 }
 
-fn options(dsl: &str) -> RunOptions {
+fn options(dsl: &str, seed: u64) -> RunOptions {
     RunOptions {
         meta: vec![
             ("dsl".to_string(), Meta::Str(dsl.to_string())),
             ("decision".to_string(), Meta::Str("host".to_string())),
+            ("seed".to_string(), Meta::Int(seed as i64)),
         ],
         ..RunOptions::default()
     }
@@ -39,7 +40,7 @@ fn check(case: Case) {
         &case.spec,
         case.exit,
         &subject,
-        &options(case.dsl),
+        &options(case.dsl, case.seed),
         &mut out,
     )
     .unwrap();

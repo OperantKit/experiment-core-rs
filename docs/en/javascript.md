@@ -46,7 +46,8 @@ scripts/build_npm.sh web        # or bundler, nodejs; into pkg/
 ```
 
 `runVirtual` runs a session on the virtual subject and returns the log that
-`operantkit run` writes:
+`operantkit run` writes, without the version of that command. When the schedule
+gives no seed for its values, the log keeps the one that was drawn, as `schedule_seed`:
 
 ```js
 import init, { runVirtual, Session } from "./pkg/operantkit_experiment.js";

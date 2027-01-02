@@ -9,7 +9,7 @@ use js_sys::{Array, JsString, Object};
 use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use serde_json::{Map, Number, Value};
-use session_recorder::{OklWriter, SessionMeta, SessionState};
+use session_recorder::{OklWriter, Provenance, SessionMeta, SessionState};
 use std::cell::RefCell;
 use std::fmt::Display;
 use std::io::{self, Write};
@@ -191,6 +191,8 @@ pub fn run_virtual(
         reinforcer_duration: o.reinforcer_duration,
         max_steps: o.max_steps,
         max_duration: o.max_duration,
+        schedule_seed: None,
+        versions: Vec::new(),
     };
     let mut log = Vec::new();
     run_program(&schedule, &run, &mut log).map_err(error)?;
@@ -240,10 +242,14 @@ impl Session {
         let schedule = schedule_text(schedule)?;
         let o: SessionOptions = self::options(options.as_ref())?;
         let exit = exit(o.exit_reinforcers, o.exit_time)?;
-        let spec = spec_from_program(&schedule).map_err(error)?;
+        let (spec, schedule_seed) = spec_from_program(&schedule, None).map_err(error)?;
         let core = Core::new(&spec, exit).map_err(error)?;
         let mut meta = SessionMeta::new(o.name, o.clock, 0.0);
-        meta.metadata = program_meta(&schedule);
+        let origin = Provenance {
+            schedule_seed,
+            ..Provenance::default()
+        };
+        meta.metadata = program_meta(&schedule, &origin);
         Ok(Session {
             concurrent: core.is_concurrent(),
             operandum_count: core.operandum_count(),
