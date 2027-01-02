@@ -305,7 +305,8 @@ fn a_number_of_trials_ends_no_other_session() {
 }
 
 /// The draws of `TrialSubject(accuracy=0.6, rate_hz=0.5, seed=7)` of the Python
-/// package experiment-io.
+/// package experiment-io. The last digit of a latency depends on the math library
+/// of the platform.
 #[test]
 fn the_subject_draws_what_the_python_one_draws() {
     let mut subject = TrialSubject::new(&subject(0.6, 0.5, 7)).unwrap();
@@ -313,11 +314,13 @@ fn the_subject_draws_what_the_python_one_draws() {
     assert_eq!(choices, CHOICES);
     let responds: Vec<_> = (0..8).map(|i| subject.responds(i % 2 == 0)).collect();
     assert_eq!(responds, RESPONDS);
+    let close =
+        |got: f64, want: f64| assert!((got / want - 1.0).abs() < 1e-14, "{got}, not {want}");
     for want in LATENCIES_WITHIN_2 {
-        assert_eq!(subject.latency(2.0), want);
+        close(subject.latency(2.0), want);
     }
     for want in LATENCIES {
-        assert_eq!(subject.latency(f64::INFINITY), want);
+        close(subject.latency(f64::INFINITY), want);
     }
 }
 
