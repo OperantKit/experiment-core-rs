@@ -1,6 +1,6 @@
 # Sources of the logs in this directory
 
-Written by the Python `operant run` command (operantkit-cli, virtual subject),
+Written by the Python `operantkit-py run` command (operantkit-cli, virtual subject),
 those with phases by `scripts/phases_reference.py`, and those with ticks by
 `scripts/ticks_reference.py`. The commands are in
 `scripts/regen_okl_fixtures.sh`, which writes the files again and fails if one

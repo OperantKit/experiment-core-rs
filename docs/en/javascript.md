@@ -46,7 +46,7 @@ scripts/build_npm.sh web        # or bundler, nodejs; into pkg/
 ```
 
 `runVirtual` runs a session on the virtual subject and returns the log that
-`operant-rs run` writes:
+`operantkit run` writes:
 
 ```js
 import init, { runVirtual, Session } from "./pkg/operantkit_experiment.js";

@@ -1,12 +1,8 @@
-// The npm package against the logs that `operant run` wrote and against the
-// `operant-rs` command. `scripts/test_wasm.sh` builds both and sets PKG and
-// OPERANT_RS.
+// The npm package against the logs that `operantkit-py run` wrote.
+// `scripts/test_wasm.sh` builds it and sets PKG.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { test } from "node:test";
 
 const pkg = createRequire(import.meta.url)(process.env.PKG);
@@ -38,34 +34,9 @@ const CASES = [
   ],
 ];
 
-const FLAGS = {
-  exitReinforcers: "--exit-reinforcers",
-  exitTime: "--exit-time",
-  rateHz: "--virtual-rate-hz",
-  seed: "--seed",
-  name: "--name",
-  reinforcerDuration: "--reinforcer-duration",
-  maxDuration: "--max-duration",
-  maxSteps: "--max-steps",
-};
-
-function operantRs(schedule, options) {
-  const dir = mkdtempSync(join(tmpdir(), "operant-rs-"));
-  try {
-    const log = join(dir, "log.txt");
-    const args = ["run", "--schedule", schedule, "--output", log];
-    for (const [key, value] of Object.entries(options)) args.push(FLAGS[key], String(value));
-    execFileSync(process.env.OPERANT_RS, args, { env: {}, stdio: "pipe" });
-    return readFileSync(log, "utf8");
-  } finally {
-    rmSync(dir, { recursive: true });
-  }
-}
-
 for (const [name, schedule, options] of CASES) {
   test(`runVirtual: ${name}`, () => {
     const log = pkg.runVirtual(schedule, options);
-    assert.equal(log, operantRs(schedule, options));
     assert.equal(log, readFileSync(new URL(`${name}.txt`, fixtures), "utf8"));
   });
 }

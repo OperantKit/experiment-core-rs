@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """Packs what a GitHub Release holds, with the licenses of what is inside.
 
-    package_release.py cli TARGET BINARY OUT   OUT/operant-rs-TARGET.tar.gz (.zip for Windows)
     package_release.py npm KIND PKG OUT        OUT/operantkit-experiment-KIND.tgz
 
-BINARY is an `operant-rs` that was built for TARGET. PKG is what
+PKG is what
 `build_npm.sh KIND` wrote; its package.json gets the extra files, so it is
-changed. Needs cargo; `npm` needs npm too. The licenses of the crates that are
+changed. Needs cargo and npm. The licenses of the crates that are
 linked in go into THIRD-PARTY-LICENSES.txt, those of the Rust standard library
 into RUST-STANDARD-LIBRARY-COPYRIGHT.html.
 """
@@ -17,9 +16,7 @@ import json
 import shutil
 import subprocess
 import sys
-import tarfile
 import tempfile
-import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -90,36 +87,6 @@ def add_notices(directory: Path, feature: str, target: str) -> list[str]:
     return ["THIRD-PARTY-LICENSES.txt", "RUST-STANDARD-LIBRARY-COPYRIGHT.html"]
 
 
-def pack_cli(target: str, binary: Path, out: Path) -> Path:
-    name = f"operant-rs-{target}"
-    with tempfile.TemporaryDirectory() as temporary:
-        directory = Path(temporary) / name
-        directory.mkdir()
-        shutil.copyfile(binary, directory / binary.name)
-        (directory / binary.name).chmod(0o755)
-        add_notices(directory, "cli", target)
-        files = sorted(directory.iterdir())
-        if "windows" in target:
-            archive = out / f"{name}.zip"
-            with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
-                for file in files:
-                    z.write(file, f"{name}/{file.name}")
-        else:
-            archive = out / f"{name}.tar.gz"
-            with tarfile.open(archive, "w:gz") as t:
-                for file in files:
-                    t.add(file, f"{name}/{file.name}", filter=anonymous)
-    return archive
-
-
-def anonymous(info: tarfile.TarInfo) -> tarfile.TarInfo:
-    """Without the account that built it."""
-    info.uid = info.gid = 0
-    info.uname = info.gname = ""
-    info.mode = 0o755 if info.mode & 0o100 else 0o644
-    return info
-
-
 def pack_npm(kind: str, pkg: Path, out: Path) -> Path:
     manifest = json.loads((pkg / "package.json").read_text("utf-8"))
     notices = add_notices(pkg, "wasm", "wasm32-unknown-unknown")
@@ -140,13 +107,12 @@ def pack_npm(kind: str, pkg: Path, out: Path) -> Path:
 
 
 def main() -> None:
-    if len(sys.argv) != 5 or sys.argv[1] not in ("cli", "npm"):
+    if len(sys.argv) != 5 or sys.argv[1] != "npm":
         sys.exit(__doc__)
-    _, what, name, source, out = sys.argv
+    _, _, name, source, out = sys.argv
     out_dir = Path(out).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
-    pack = pack_cli if what == "cli" else pack_npm
-    print(pack(name, Path(source).resolve(), out_dir))
+    print(pack_npm(name, Path(source).resolve(), out_dir))
 
 
 if __name__ == "__main__":

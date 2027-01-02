@@ -2,16 +2,16 @@
 # Writes tests/fixtures/okl/ again with the Python packages and fails if a file
 # changes.
 #
-# Needs `operant` (operantkit-cli) on PATH, or its path in OPERANT, and a Python
+# Needs `operantkit-py` (operantkit-cli) on PATH, or its path in OPERANTKIT_PY, and a Python
 # that has its packages as `python3`, or its path in PYTHON. Compares with the
 # git index, so stage or commit the fixtures first.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-operant="${OPERANT:-operant}"
+command="${OPERANTKIT_PY:-operantkit-py}"
 python="${PYTHON:-python3}"
-if ! command -v "$operant" >/dev/null; then
-    echo "operant not found; put it on PATH or set OPERANT" >&2
+if ! command -v "$command" >/dev/null; then
+    echo "operantkit-py not found; put it on PATH or set OPERANTKIT_PY" >&2
     exit 1
 fi
 if ! "$python" -c 'import contingency, experiment_io, session_runner' 2>/dev/null; then
@@ -31,7 +31,7 @@ regen() {
 write() {
     local name="$1"
     shift
-    "$operant" run "$@" --output "$work/$name.txt"
+    "$command" run "$@" --output "$work/$name.txt"
     mv "$work/$name.txt" "tests/fixtures/okl/$name.txt"
 }
 

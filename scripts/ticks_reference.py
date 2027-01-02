@@ -2,7 +2,7 @@
 
 Usage: python scripts/ticks_reference.py NAME OUTPUT
 
-``operant run`` sends no tick while a reinforcer is delivered, so this script
+``operantkit-py run`` sends no tick while a reinforcer is delivered, so this script
 drives a ``SessionRunner`` by hand. The log is written as the session goes. After
 the session, the events kept in memory are written to a second log; the script
 fails if the two differ.

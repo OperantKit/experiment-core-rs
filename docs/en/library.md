@@ -131,7 +131,7 @@ it implements `PhaseSink`.
 The virtual subject makes no response during a reinforcer, and `run_virtual`
 sends no time ticks. A reinforcer that is due by time alone (FT, VT) therefore
 starts at the next response, or when the reinforcer before it ends. This is
-what `operant run` does with its virtual subject.
+what `operantkit-py run` does with its virtual subject.
 
 ## How phases go
 

@@ -1,5 +1,5 @@
 //! The logs in `tests/fixtures/okl/` were written in Python: those of one phase by
-//! the `operant run` command, those of several phases by
+//! the `operantkit-py run` command, those of several phases by
 //! `scripts/phases_reference.py`.
 //! `scripts/regen_okl_fixtures.sh` has the commands. Each test runs the same
 //! sessions here and compares the bytes.

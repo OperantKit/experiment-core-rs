@@ -6,7 +6,7 @@
 
 Checked by the tests: for ten sessions (FR, seeded VI twice, concurrent VI VI and VI FR with a
 changeover delay, FT twice, FI, seeded VR, EXT) the log equals, byte for byte, the one that
-`operant run` wrote; `operant-rs` writes all ten, the library eight. `scripts/regen_okl_fixtures.sh` writes those files again
+`operantkit-py run` wrote; the command [`operantkit`](https://github.com/OperantKit/operantkit) writes all ten, the library eight. `scripts/regen_okl_fixtures.sh` writes those files again
 with the installed Python command and fails if one changes.
 
 No Python command runs phases, so `scripts/phases_reference.py` puts the public
@@ -24,21 +24,21 @@ the platform's math library, so the last digit can depend on the CPU. The Python
 logs come from macOS on arm64. A build for x86_64 reproduces all eighteen logs too,
 but in other sessions a potency below 1 can differ from them in its last digit.
 In WebAssembly the crate uses its own logarithm, rounded to the nearest double;
-the ten logs of `operant run` come out the same. Of 600 random sessions compared
-with `operant-rs` on macOS, 597 were the same and 3 differed in the last digit of
+the ten logs of `operantkit-py run` come out the same. Of 600 random sessions compared
+with `operantkit` on macOS, 597 were the same and 3 differed in the last digit of
 some numbers.
 
 ## Where it differs
 
 | Case | Python | This crate |
 |---|---|---|
-| Schedule | an object, or a DSL text in `operant run` | a spec, or a DSL text in `operant-rs run` |
+| Schedule | an object, or a DSL text in `operantkit-py run` | a spec, or a DSL text in `operantkit run` |
 | Subjects | several models | the Poisson responder |
 | A response rate that is not above 0 | accepted by `VirtualSubject` | an error |
 | Seeds | any integer | unsigned 64-bit |
-| Serial backend, `--decision` | in `operant run` | not included |
-| `let` bindings | an error in `operant run` | accepted |
-| Some programs that contingency-dsl-rs rejects, for example `FRCO=0` or `Interpolate` without `count` | accepted by `operant run` | an error |
+| Serial backend, `--decision` | in `operantkit-py run` | not included |
+| `let` bindings | an error in `operantkit-py run` | accepted |
+| Some programs that contingency-dsl-rs rejects, for example `FRCO=0` or `Interpolate` without `count` | accepted by `operantkit-py run` | an error |
 | Some programs that contingency-dsl-py rejects, for example `@species(x)` without quotes | an error | accepted |
 | A seed of `@algorithm` above 2^53 | rounded to a float | exact, up to 64 bits signed |
 | Option values that are not finite or are negative where that has no meaning, except for `--max-duration`, which both take as it is | some are accepted, some fail in the session | an error |
@@ -52,9 +52,8 @@ Similarity between contexts, renewal indices and real apparatus are not included
 ## Tests
 
 ```bash
-cargo test
-cargo test --features cli   # also the operant-rs command
-scripts/test_wasm.sh        # the npm package in Node, against operant-rs
+cargo test --features dsl
+scripts/test_wasm.sh        # the npm package in Node
 
 # the sample page in Chromium
 scripts/build_npm.sh web && cd wasm && npm ci && npx playwright install chromium && npm run test:page

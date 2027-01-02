@@ -6,11 +6,7 @@
 set -euo pipefail
 cd "${1:?DIR is missing}"
 
-want="operant-rs-aarch64-apple-darwin.tar.gz
-operant-rs-x86_64-apple-darwin.tar.gz
-operant-rs-x86_64-pc-windows-msvc.zip
-operant-rs-x86_64-unknown-linux-gnu.tar.gz
-operantkit-experiment-nodejs.tgz
+want="operantkit-experiment-nodejs.tgz
 operantkit-experiment-web.tgz"
 
 if [ "$(LC_ALL=C ls)" != "$want" ]; then

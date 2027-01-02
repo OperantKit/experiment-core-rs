@@ -185,7 +185,6 @@ dependencies = [
 name = "experiment-core"
 version = "0.0.0"
 dependencies = [
- "clap",
  "contingency",
  "js-sys",
  "serde",

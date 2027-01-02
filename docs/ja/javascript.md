@@ -43,7 +43,7 @@ npm パッケージ `operantkit-experiment` は、この crate を WebAssembly �
 scripts/build_npm.sh web        # bundler・nodejs も可。pkg/ に書く
 ```
 
-`runVirtual` は仮想被験体でセッションを走らせ、`operant-rs run` が書く記録を返す:
+`runVirtual` は仮想被験体でセッションを走らせ、`operantkit run` が書く記録を返す:
 
 ```js
 import init, { runVirtual, Session } from "./pkg/operantkit_experiment.js";

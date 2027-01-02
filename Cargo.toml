@@ -13,23 +13,15 @@ path = "src/lib.rs"
 # `cdylib` is the WebAssembly module of the npm package.
 crate-type = ["rlib", "cdylib"]
 
-[[bin]]
-name = "operant-rs"
-path = "src/bin/operant_rs.rs"
-required-features = ["cli"]
-
 [features]
 # Sessions from contingency-dsl text.
 dsl = ["contingency/dsl"]
-# The `operant-rs` command.
-cli = ["dsl", "dep:clap"]
 # The npm package (`wasm-pack`); no effect on other targets than wasm32.
 wasm = ["dsl", "dep:js-sys", "dep:serde", "dep:wasm-bindgen"]
 
 [dependencies]
 # At a commit that has `dsl::spec_from_dsl_str` and `dsl::check_annotations`.
 contingency = { git = "https://github.com/OperantKit/contingency-rs", rev = "5194d4fee9b669c8f8785c51f2d72e4fb54bc624" }
-clap = { version = "4", features = ["derive"], optional = true }
 # At a commit that writes what ended a phase.
 session-recorder = { git = "https://github.com/OperantKit/session-recorder-rs", rev = "9c8176a175f9ce7c9aa71fa8ed3024d22f66389e" }
 # `preserve_order`: the key order of a Concurrent spec's components numbers the operanda.

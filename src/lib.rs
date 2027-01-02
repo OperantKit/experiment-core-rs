@@ -4,7 +4,7 @@
 //!
 //! The schedule comes as a spec and runs on `contingency`; the log is written
 //! by `session_recorder`. With the same spec, subject, seed and platform the log
-//! is the one that the Python `operant run` command writes.
+//! is the one that the Python `operantkit-py run` command writes.
 //!
 //! ```
 //! use experiment_core::{run_session, ExitCondition, RunOptions, SubjectConfig};
