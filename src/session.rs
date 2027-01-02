@@ -143,6 +143,12 @@ impl Session {
         self.trial_outcome.take()
     }
 
+    /// Until just before this time the schedule only waits, unless a response
+    /// comes; see [`Schedule::wake`].
+    pub(crate) fn schedule_wakes(&self) -> f64 {
+        self.start_time.unwrap_or(0.0) + self.schedule.wake().time
+    }
+
     /// What the schedule shows of its state; see [`Schedule::state`].
     pub(crate) fn schedule_state(&self) -> BTreeMap<String, MetaValue> {
         self.schedule.state()

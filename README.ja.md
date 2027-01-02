@@ -36,12 +36,12 @@ tail -n 5 fi60.txt
 
 | 対象 | 経路 |
 |---|---|
-| Rust | `run_session` は 1 つのセッションを、`run_phases` は刺激を伴う複数のフェーズを、`run_trials` は見本合わせと Go/NoGo を走らせる。`SessionRunner` は外から反応を受け取る。[ライブラリ](docs/ja/library.md) |
+| Rust | `run_session` は 1 つのセッションを、`run_phases` は刺激を伴う複数のフェーズを、`run_trials` は見本合わせと Go/NoGo を走らせる。`SessionRunner` と `run_trials_on` は外から反応を受け取る。[ライブラリ](docs/ja/library.md) |
 | Node.js、ブラウザ | npm パッケージが同じセッションを走らせる。人の反応も入力にできる。[JavaScript](docs/ja/javascript.md) |
 
 ## 境界
 
-- 装置を扱わない。実機のセッションは [operantkit-cli](https://github.com/OperantKit/operantkit-cli) のコマンド `operantkit-py` が担う。
+- 装置につなぐ機能は無い。`run_trials_on` は、[experiment-io](https://github.com/OperantKit/experiment-io) の口の向こうにある装置で試行を走らせる。実機のセッションは [operantkit-cli](https://github.com/OperantKit/operantkit-cli) のコマンド `operantkit-py` が担う。
 - 模擬の被験体は、平均して一定の率で反応するか、決めた割合の試行で正答し、学習しない。記録が示すのはスケジュールの働きであり、動物の行動の予測ではない。
 - コマンドの `--seed` は被験体の種である。VI・VR・VT の値と試行の順は、式の `@algorithm` で種を定めない限り、実行のたびに変わる。使った種は記録に残る。
 

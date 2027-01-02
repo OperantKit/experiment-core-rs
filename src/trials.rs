@@ -68,7 +68,7 @@ pub fn run_trials<W: Write>(
     }
     let mut now: f64 = 0.0;
     let start = now;
-    let mut trials = Trials::new(plan, session_meta(options, start), out)?;
+    let mut trials = Trials::new(plan, session_meta(options, start), (), out)?;
     let limit = trials.limit;
     // When the subject responds in this phase, and on which operandum.
     let mut response = None;
@@ -97,7 +97,7 @@ pub fn run_trials<W: Write>(
             match response.take_if(|(at, _)| *at < end) {
                 Some((at, operandum)) => {
                     now = now.max(at);
-                    trials.respond(operandum, now)?
+                    trials.respond(operandum, now, None)?
                 }
                 None => {
                     now = now.max(end);
@@ -124,9 +124,9 @@ pub fn run_trials<W: Write>(
 }
 
 /// What the subject does in the phase that begins at `now`.
-fn respond_in<W: Write>(
+fn respond_in<W: Write, S: Stage>(
     subject: &mut TrialSubject,
-    trials: &Trials<W>,
+    trials: &Trials<W, S>,
     now: f64,
 ) -> Option<(f64, Operandum)> {
     let trial = trials.trial.as_ref()?;
@@ -154,18 +154,20 @@ fn ulp(x: f64) -> f64 {
 
 /// Where a response of a session of trials is made.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Operandum {
+pub(crate) enum Operandum {
     /// The comparison at this position, from 0.
     Comparison(usize),
+    Sample,
     /// The one operandum of Go/NoGo.
     Main,
 }
 
 impl Operandum {
     /// The name that the schedule knows it by.
-    fn name(self) -> String {
+    pub(crate) fn name(self) -> String {
         match self {
             Operandum::Comparison(i) => format!("choice_{i}"),
+            Operandum::Sample => "sample".to_string(),
             Operandum::Main => "main".to_string(),
         }
     }
@@ -174,7 +176,7 @@ impl Operandum {
     fn number(self) -> Option<i64> {
         match self {
             Operandum::Comparison(i) => Some(i as i64),
-            Operandum::Main => None,
+            Operandum::Sample | Operandum::Main => None,
         }
     }
 }
@@ -185,10 +187,10 @@ fn comparison(name: &str) -> Option<usize> {
 }
 
 /// What the spec of a schedule says about its trials.
-struct Procedure {
+pub(crate) struct Procedure {
     params: Value,
     /// How many comparisons there are; `None` in Go/NoGo.
-    comparisons: Option<usize>,
+    pub(crate) comparisons: Option<usize>,
 }
 
 impl Procedure {
@@ -246,7 +248,7 @@ impl Procedure {
     }
 
     /// Whether a response to the sample presents the comparisons.
-    fn is_observing(&self) -> bool {
+    pub(crate) fn is_observing(&self) -> bool {
         self.flag("observing_response")
     }
 
@@ -262,19 +264,37 @@ impl Procedure {
             "choice"
         })
     }
+
+    /// The trial types, baseline before probe; empty if the schedule draws only
+    /// the position of the correct comparison.
+    pub(crate) fn trial_types(&self) -> impl Iterator<Item = &Value> {
+        ["trial_types", "probe_trial_types"]
+            .into_iter()
+            .filter_map(|key| self.params[key].as_array())
+            .flatten()
+    }
+
+    /// Whether a comparison of a trial type can come at any position.
+    pub(crate) fn shuffles_positions(&self) -> bool {
+        self.params["shuffle_positions"].as_bool().unwrap_or(true)
+    }
 }
 
 /// Where the schedule is.
-struct Trial {
+pub(crate) struct Trial {
     /// From 0.
     index: u64,
     phase: String,
     /// The correct comparison, `go` or `nogo`.
     correct: String,
+    /// The sample of the trial type, if there are trial types.
+    pub(crate) sample: Option<String>,
+    /// The comparisons of the trial type by position; empty without trial types.
+    pub(crate) comparisons: Vec<String>,
 }
 
 impl Trial {
-    fn of(mut state: BTreeMap<String, MetaValue>) -> Self {
+    fn of(procedure: &Procedure, mut state: BTreeMap<String, MetaValue>) -> Self {
         let correct = match (
             state.remove("correct_operandum"),
             state.get("current_is_go"),
@@ -282,6 +302,14 @@ impl Trial {
             (Some(MetaValue::Str(name)), _) => name,
             (_, Some(MetaValue::Bool(true))) => "go".to_string(),
             _ => "nogo".to_string(),
+        };
+        let sample = match state.get("current_type_index") {
+            Some(MetaValue::Int(i)) => procedure
+                .trial_types()
+                .nth(*i as usize)
+                .and_then(|t| t["sample"].as_str())
+                .map(str::to_string),
+            _ => None,
         };
         Trial {
             index: match state.get("trial_index") {
@@ -293,13 +321,18 @@ impl Trial {
                 _ => String::new(),
             },
             correct,
+            sample,
+            comparisons: match state.remove("current_positions") {
+                Some(MetaValue::StrList(names)) => names,
+                _ => Vec::new(),
+            },
         }
     }
 }
 
 /// A session of trials that can run.
-struct Plan {
-    procedure: Procedure,
+pub(crate) struct Plan {
+    pub(crate) procedure: Procedure,
     session: Session,
     max_trials: Option<u64>,
     /// Seconds from the start to the time limit.
@@ -307,7 +340,11 @@ struct Plan {
 }
 
 impl Plan {
-    fn new(spec: &Value, exit: ExitCondition, options: &RunOptions) -> Result<Self, SessionError> {
+    pub(crate) fn new(
+        spec: &Value,
+        exit: ExitCondition,
+        options: &RunOptions,
+    ) -> Result<Self, SessionError> {
         let config = |message: String| Err(SessionError::Config(message));
         check_duration(options.reinforcer_duration)?;
         let procedure = Procedure::new(spec)?;
@@ -338,6 +375,26 @@ impl Plan {
     }
 }
 
+/// What happens to the subject besides what the log says.
+pub(crate) trait Stage {
+    /// Switch a stimulus of the log on or off.
+    fn stimulus(&mut self, stimulus: &str, on: bool, trial: &Trial) -> Result<(), SessionError>;
+
+    /// Deliver a reinforcer.
+    fn reinforcer(&mut self) -> Result<(), SessionError>;
+}
+
+/// For the virtual subject, which needs to see nothing.
+impl Stage for () {
+    fn stimulus(&mut self, _: &str, _: bool, _: &Trial) -> Result<(), SessionError> {
+        Ok(())
+    }
+
+    fn reinforcer(&mut self) -> Result<(), SessionError> {
+        Ok(())
+    }
+}
+
 /// Keeps the events of a step until the trial is written around them.
 struct Events(Vec<SessionEvent>);
 
@@ -350,17 +407,18 @@ impl EventSink for Events {
 
 /// One session of trials. Each call is a step of the session; `true` means that
 /// a phase has begun.
-struct Trials<W: Write> {
+pub(crate) struct Trials<W: Write, S: Stage> {
     runner: SessionRunner<Events>,
     log: OklWriter<W>,
+    pub(crate) stage: S,
     procedure: Procedure,
     max_trials: Option<u64>,
     /// When the time limit is; infinite without one.
-    limit: f64,
+    pub(crate) limit: f64,
     /// Where the schedule was after the last step.
     trial: Option<Trial>,
     /// When the phase ends at the latest.
-    phase_end: f64,
+    pub(crate) phase_end: f64,
     /// The stimuli that are on.
     shown: &'static [&'static str],
     /// The operandum of the response of this step.
@@ -371,14 +429,20 @@ struct Trials<W: Write> {
     ended: u64,
 }
 
-impl<W: Write> Trials<W> {
+impl<W: Write, S: Stage> Trials<W, S> {
     /// Writes the header.
-    fn new(plan: Plan, meta: SessionMeta, out: W) -> Result<Self, SessionError> {
+    pub(crate) fn new(
+        plan: Plan,
+        meta: SessionMeta,
+        stage: S,
+        out: W,
+    ) -> Result<Self, SessionError> {
         let mut log = OklWriter::new(out);
         log.write_header_with_codebook(&meta, &codebook())?;
         Ok(Trials {
             runner: SessionRunner::from_session(plan.session, Events(Vec::new())),
             log,
+            stage,
             procedure: plan.procedure,
             max_trials: plan.max_trials,
             limit: meta.timestamp + plan.limit,
@@ -392,47 +456,62 @@ impl<W: Write> Trials<W> {
     }
 
     /// Begin the session and its first trial.
-    fn start(&mut self, now: f64) -> Result<bool, SessionError> {
+    pub(crate) fn start(&mut self, now: f64) -> Result<bool, SessionError> {
         self.runner.start(now)?;
         self.write_events(now)?;
         self.tick(now)
     }
 
     /// Let the time pass to `now`.
-    fn tick(&mut self, now: f64) -> Result<bool, SessionError> {
+    pub(crate) fn tick(&mut self, now: f64) -> Result<bool, SessionError> {
         let result = self.runner.handle_tick(now);
         self.follow(now, result)
     }
 
-    fn respond(&mut self, operandum: Operandum, now: f64) -> Result<bool, SessionError> {
+    /// The last time up to `now` at which the phase that `now` may end is still
+    /// on. The session has come to `last`.
+    pub(crate) fn within_phase(&mut self, last: f64, now: f64) -> f64 {
+        let end = self.runner.session_mut().schedule_wakes();
+        if self.is_reinforcing() || !end.is_finite() {
+            return now;
+        }
+        now.min(end.max(last))
+    }
+
+    pub(crate) fn respond(
+        &mut self,
+        operandum: Operandum,
+        now: f64,
+        device_time: Option<f64>,
+    ) -> Result<bool, SessionError> {
         self.runner.session_mut().name_operandum(&operandum.name());
         self.response = Some(operandum);
-        let result = self.runner.handle_response(now, None);
+        let result = self.runner.handle_response(now, device_time);
         let new_phase = self.follow(now, result);
         self.response = None;
         new_phase
     }
 
-    fn end_reinforcement(&mut self, now: f64) -> Result<bool, SessionError> {
+    pub(crate) fn end_reinforcement(&mut self, now: f64) -> Result<bool, SessionError> {
         let result = self.runner.end_reinforcement(now);
         self.follow(now, result)
     }
 
-    fn is_finished(&self) -> bool {
+    pub(crate) fn is_finished(&self) -> bool {
         self.runner.is_finished()
     }
 
-    fn is_reinforcing(&self) -> bool {
+    pub(crate) fn is_reinforcing(&self) -> bool {
         self.runner.is_reinforcing()
     }
 
     /// Whether the session has had all its trials.
-    fn all_ended(&self) -> bool {
+    pub(crate) fn all_ended(&self) -> bool {
         self.max_trials.is_some_and(|max| self.ended >= max)
     }
 
     /// End a session that has had all its trials.
-    fn finish(&mut self, now: f64) -> Result<(), SessionError> {
+    pub(crate) fn finish(&mut self, now: f64) -> Result<(), SessionError> {
         let event = StateChangeEvent {
             from_state: SessionState::Running,
             to_state: SessionState::Finished,
@@ -450,7 +529,7 @@ impl<W: Write> Trials<W> {
             return Ok(false);
         }
         let state = self.runner.session_mut().schedule_state();
-        let trial = Trial::of(state);
+        let trial = Trial::of(&self.procedure, state);
         let before = self.trial.as_ref().map(|t| (t.index, t.phase.as_str()));
         if before == Some((trial.index, trial.phase.as_str())) {
             return Ok(false);
@@ -481,6 +560,10 @@ impl<W: Write> Trials<W> {
             "sample" => &["sample"],
             // Without a sample period the sample comes on with the comparisons.
             "choice" if is_new => &["sample", "comparisons"],
+            // A response to the sample leaves it on.
+            "choice" if self.procedure.is_observing() && self.shown == ["sample"] => {
+                &["sample", "comparisons"]
+            }
             "choice" => &["comparisons"],
             "go" => &["go"],
             "nogo" => &["nogo"],
@@ -499,6 +582,9 @@ impl<W: Write> Trials<W> {
                 response.operandum = self.response.and_then(Operandum::number);
             } else {
                 self.end_trial(now)?;
+            }
+            if let SessionEvent::ReinforcerStart(_) = event {
+                self.stage.reinforcer()?;
             }
             self.log.emit(&event)?;
         }
@@ -533,10 +619,15 @@ impl<W: Write> Trials<W> {
 
     /// Take off what is not in `stimuli` and put on what is new.
     fn show(&mut self, stimuli: &'static [&'static str], now: f64) -> Result<(), SessionError> {
+        let Some(trial) = &self.trial else {
+            return Ok(());
+        };
         for stimulus in self.shown.iter().filter(|s| !stimuli.contains(s)) {
+            self.stage.stimulus(stimulus, false, trial)?;
             self.log.write_stimulus_off(now, stimulus)?;
         }
         for stimulus in stimuli.iter().filter(|s| !self.shown.contains(s)) {
+            self.stage.stimulus(stimulus, true, trial)?;
             self.log.write_stimulus_on(now, stimulus)?;
         }
         self.shown = stimuli;

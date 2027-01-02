@@ -51,7 +51,10 @@ and 15 differed in the last digit.
 | A session that fails at a response | the response is not in the log | it is the last line |
 | Rates, momentum and the observation snapshot | on `Session` | not included |
 
-Similarity between contexts, renewal indices and real apparatus are not included.
+Similarity between contexts, renewal indices and devices are not included. Python has no
+counterpart of `run_trials_on`. With the responses of the reference logs of trials as its script,
+and a clock that stops at each of them, it writes the same lines after the header; a host that
+looks every 1/1024 s writes the same lines with times later by less than that.
 
 ## Tests
 

@@ -186,6 +186,7 @@ name = "experiment-core"
 version = "0.0.0"
 dependencies = [
  "contingency",
+ "experiment-io",
  "getrandom 0.2.17",
  "js-sys",
  "serde",
@@ -193,6 +194,11 @@ dependencies = [
  "session-recorder",
  "wasm-bindgen",
 ]
+
+[[package]]
+name = "experiment-io"
+version = "0.0.0"
+source = "git+https://github.com/OperantKit/experiment-io?rev=09cba239018dc937d5199f950bab0477f4067aba#09cba239018dc937d5199f950bab0477f4067aba"
 
 [[package]]
 name = "fastrand"

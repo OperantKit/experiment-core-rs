@@ -180,6 +180,73 @@ DSL's `MTS` and `GoNoGo` in the same way.
   its choices would not reach the comparisons. So is `MTS` with a `delay`, because the
   expression does not say when the sample goes off.
 
+### On an apparatus
+
+`run_trials_on` runs the same session with the responses of an apparatus and a clock, both
+behind the interface of [experiment-io](https://github.com/OperantKit/experiment-io)
+(`&mut dyn Apparatus`, `&mut dyn Clock`). Here the apparatus is a script:
+
+```rust
+use experiment_core::{run_trials_on, ExitCondition, RunOptions, StimulusOutput, TrialSetup};
+use experiment_io::{ApparatusEvent, ApparatusInfo, ManualClock, ResponseSample, ScriptedApparatus};
+use serde_json::json;
+
+fn main() -> Result<(), experiment_core::SessionError> {
+    let info = ApparatusInfo {
+        inputs: vec!["lever".into()],
+        outputs: vec!["tone".into(), "noise".into(), "feeder".into()],
+    };
+    let press = ResponseSample { input: 0, device_time: None, seq: None };
+    let mut apparatus = ScriptedApparatus::new(info, vec![(1.5, ApparatusEvent::Response(press))]);
+
+    let shows = |place: &str, output: &str| StimulusOutput {
+        place: place.into(),
+        stimulus: None,
+        output: output.into(),
+    };
+    let setup = TrialSetup {
+        inputs: None, // the one input is the operandum
+        stimuli: vec![shows("go", "tone"), shows("nogo", "noise")],
+        reinforcer: "feeder".into(),
+        clock_type: "ManualClock".into(),
+        poll_interval: 0.001,
+    };
+    let mut log = Vec::new();
+    run_trials_on(
+        &json!({"type": "GoNoGo", "params": {"response_window": 5.0, "iti": 10.0, "seed": 3}}),
+        ExitCondition::TrialCount(1),
+        &mut apparatus,
+        &mut ManualClock(0.0),
+        &setup,
+        &RunOptions::default(),
+        &mut log,
+    )?;
+    let log = String::from_utf8(log).unwrap();
+    assert!(log.contains("#   output.tone = \"go\"\n"));
+    assert!(log.contains("\ttrial_end\t1\ttrue\tcorrect\t-\n"));
+    Ok(())
+}
+```
+
+- `inputs` says which input is which operandum (`choice_0`, `choice_1`, ..., `sample`, or `main` in
+  Go/NoGo). Without it they are taken in their order. A schedule with `observing_response`, in
+  which a response to the sample presents the comparisons, needs the table.
+- `stimuli` has one output for each stimulus at each place, such as `left_red`. With trial types the
+  stimulus is a name of theirs; without them the place alone says what comes on. `sample` and
+  `comparisons` of the log are then the outputs of these places. A stimulus that the schedule can
+  show and that has no output is an error before the session.
+- Both tables are in the header (`input.left = "choice_0"`, `output.left_red = "choice_0 red"`). Check
+  them: with two inputs exchanged the session runs, and scores the wrong side as correct.
+- The times are those of the clock when a response was read and a stimulus commanded, not when the
+  light came on. A response is read late by up to `poll_interval`. One that is read as a phase ends
+  was made before the end, so it belongs to that phase and has the last time in it.
+- A response to the sample has no operandum in the log. Responses during a reinforcer, the
+  retention interval and the ITI are recorded and have no effect.
+- The session stops with an error when a link fails, when the apparatus reports anything else than a
+  response, when a command is not carried out, and when the host was away for a whole trial. The log
+  has what happened until then. At the end, also after an error, the stimuli are switched off.
+  Going on after a link came back, sync pulses, and decisions by the apparatus are not included.
+
 ## How phases go
 
 With `run_phases`:

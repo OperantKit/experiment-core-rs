@@ -22,6 +22,8 @@ wasm = ["dsl", "dep:js-sys", "dep:serde", "dep:wasm-bindgen"]
 [dependencies]
 # At a commit that has `dsl::spec_from_dsl_str_seeded` and `dsl::check_annotations`.
 contingency = { git = "https://github.com/OperantKit/contingency-rs", rev = "75e3503571f28a04b32136fe636b9e9009406446" }
+# The interface of an apparatus: at a commit that has `Apparatus` and `ScriptedApparatus`.
+experiment-io = { git = "https://github.com/OperantKit/experiment-io", rev = "09cba239018dc937d5199f950bab0477f4067aba" }
 # At a commit that has `write_custom`.
 session-recorder = { git = "https://github.com/OperantKit/session-recorder-rs", rev = "76d848137161b63052114258c9417e8a64fa51b7" }
 # `preserve_order`: the key order of a Concurrent spec's components numbers the operanda.

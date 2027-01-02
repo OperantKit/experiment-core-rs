@@ -30,6 +30,22 @@ def output(*command: str) -> str:
     ).stdout
 
 
+def license_files(package: dict) -> list[Path]:
+    """The license files beside the manifest of a crate. A crate that is one of several
+    in a git repository can have them at the root of the repository."""
+    directory = Path(package["manifest_path"]).parent
+    from_git = (package["source"] or "").startswith("git+")
+    while True:
+        files = [
+            f
+            for f in sorted(directory.iterdir())
+            if f.is_file() and f.name.upper().startswith(NOTICE)
+        ]
+        if files or not from_git or (directory / ".git").exists():
+            return files
+        directory = directory.parent
+
+
 def third_party(feature: str, target: str) -> str:
     """The license texts of the crates in a build, root crate excluded."""
     meta = json.loads(
@@ -55,11 +71,7 @@ def third_party(feature: str, target: str) -> str:
     parts = []
     for package in sorted((packages[i] for i in linked), key=lambda p: (p["name"], p["version"])):
         name = f"{package['name']} {package['version']}"
-        texts = [
-            f
-            for f in sorted(Path(package["manifest_path"]).parent.iterdir())
-            if f.is_file() and f.name.upper().startswith(NOTICE)
-        ]
+        texts = license_files(package)
         if not texts:
             sys.exit(f"{name} ({package['license']}) has no license file")
         rule = "=" * 72

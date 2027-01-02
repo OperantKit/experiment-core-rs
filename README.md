@@ -36,12 +36,12 @@ Each line states one event: its time in seconds, its kind, and its details.
 
 | Target | Route |
 |---|---|
-| Rust | `run_session` runs one session, `run_phases` runs several phases with their stimuli, and `run_trials` runs matching-to-sample and Go/NoGo. `SessionRunner` takes responses from outside. [Library](docs/en/library.md) |
+| Rust | `run_session` runs one session, `run_phases` runs several phases with their stimuli, and `run_trials` runs matching-to-sample and Go/NoGo. `SessionRunner` and `run_trials_on` take responses from outside. [Library](docs/en/library.md) |
 | Node.js, browsers | The npm package runs the same session. Responses can also come from a person. [JavaScript](docs/en/javascript.md) |
 
 ## Scope
 
-- Devices are not handled. Sessions on real apparatus are the work of [operantkit-cli](https://github.com/OperantKit/operantkit-cli), the command `operantkit-py`.
+- No device is opened here. `run_trials_on` runs trials on an apparatus that is behind the interface of [experiment-io](https://github.com/OperantKit/experiment-io). Sessions on real apparatus are the work of [operantkit-cli](https://github.com/OperantKit/operantkit-cli), the command `operantkit-py`.
 - The simulated subject responds at a constant average rate, or is correct on a set proportion of trials, and does not learn. The record shows the working of the schedule and does not predict the behavior of an animal.
 - `--seed` of the command is the seed of the subject. VI, VR, and VT values and the order of trials change from run to run unless `@algorithm` in the expression fixes their seed. The record keeps the seed that was used.
 

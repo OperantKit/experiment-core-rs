@@ -50,6 +50,7 @@ mod runner;
 mod session;
 mod trial_subject;
 mod trials;
+mod trials_on;
 mod virtual_subject;
 #[cfg(all(feature = "wasm", target_arch = "wasm32"))]
 mod wasm;
@@ -66,4 +67,5 @@ pub use runner::{PhaseSpan, SessionRunner};
 pub use session::Session;
 pub use trial_subject::{TrialSubject, TrialSubjectConfig};
 pub use trials::run_trials;
+pub use trials_on::{run_trials_on, StimulusOutput, TrialSetup};
 pub use virtual_subject::{ManualClock, MultiVirtualSubject, SubjectConfig, VirtualSubject};

@@ -30,7 +30,7 @@ try {
   for (const name of ["LICENSE", "README.md", "THIRD-PARTY-LICENSES.txt", "RUST-STANDARD-LIBRARY-COPYRIGHT.html"])
     assert.ok(existsSync(join(root, name)), `${name} is missing`);
   const notices = readFileSync(join(root, "THIRD-PARTY-LICENSES.txt"), "utf8");
-  for (const crate of ["contingency", "contingency-dsl", "js-sys", "serde_json", "session-recorder", "wasm-bindgen"])
+  for (const crate of ["contingency", "contingency-dsl", "experiment-io", "js-sys", "serde_json", "session-recorder", "wasm-bindgen"])
     assert.match(notices, new RegExp(`^${crate} \\d\\S*: \\S`, "m"), `${crate} is not in THIRD-PARTY-LICENSES.txt`);
 
   // Resolved as a program in that project would resolve it.
