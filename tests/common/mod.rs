@@ -65,3 +65,25 @@ pub fn fr(n: u32) -> Value {
 pub fn conc(a: Value, b: Value) -> Value {
     json!({"type": "Concurrent", "params": {"components": {"zeta": a, "alpha": b}}})
 }
+
+/// `log` equals the reference log `name`, byte for byte. Other implementations
+/// compare their logs with these. `UPDATE_FIXTURES=1 cargo test` writes them again.
+pub fn compare(name: &str, log: &[u8]) {
+    let path = format!(
+        "{}/tests/fixtures/okl/{name}.txt",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    if std::env::var_os("UPDATE_FIXTURES").is_some() {
+        std::fs::write(&path, log).unwrap();
+        return;
+    }
+    let expected = std::fs::read(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
+    let (got, want) = (
+        String::from_utf8_lossy(log),
+        String::from_utf8_lossy(&expected),
+    );
+    for (i, (g, w)) in got.lines().zip(want.lines()).enumerate() {
+        assert_eq!(g, w, "{name}: line {}", i + 1);
+    }
+    assert!(log == expected, "{name}: the number of lines differs");
+}

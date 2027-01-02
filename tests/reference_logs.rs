@@ -1,9 +1,8 @@
-//! The logs in `tests/fixtures/okl/` were written in Python: those of one phase by
-//! the `operantkit-py run` command, those of several phases by
-//! `scripts/phases_reference.py`.
-//! `scripts/regen_okl_fixtures.sh` has the commands. Each test runs the same
-//! sessions here and compares the bytes.
+//! Sessions whose logs are in `tests/fixtures/okl/`.
 
+mod common;
+
+use common::compare;
 use experiment_core::{
     run_phases, run_session, ExitCondition, Phase, RunOptions, SessionRunner, SubjectConfig,
 };
@@ -44,30 +43,7 @@ fn check(case: Case) {
         &mut out,
     )
     .unwrap();
-    compare(case.name, out);
-}
-
-fn compare(name: &str, out: Vec<u8>) {
-    let path = format!(
-        "{}/tests/fixtures/okl/{name}.txt",
-        env!("CARGO_MANIFEST_DIR")
-    );
-    let expected = std::fs::read(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
-    if out == expected {
-        return;
-    }
-    let (got, want) = (
-        String::from_utf8(out).unwrap(),
-        String::from_utf8(expected).unwrap(),
-    );
-    for (i, (g, w)) in got.lines().zip(want.lines()).enumerate() {
-        assert_eq!(g, w, "{name}: line {}", i + 1);
-    }
-    panic!(
-        "{name}: {} lines here, {} in the fixture",
-        got.lines().count(),
-        want.lines().count()
-    );
+    compare(case.name, &out);
 }
 
 #[test]
@@ -183,7 +159,7 @@ fn check_phases(name: &str, session_name: &str, subject: SubjectConfig, phases: 
     };
     let mut out = Vec::new();
     run_phases(phases, &subject, &options, &mut out).unwrap();
-    compare(name, out);
+    compare(name, &out);
 }
 
 fn vi(mean: f64, seed: u64) -> Value {
@@ -321,5 +297,5 @@ fn habituation() {
     r.handle_response_on(1, 90.0, None).unwrap();
     r.end_phase(100.0, "time").unwrap();
     drop(r);
-    compare("habituation", out);
+    compare("habituation", &out);
 }

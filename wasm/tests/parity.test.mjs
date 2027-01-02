@@ -1,4 +1,4 @@
-// The npm package against the logs that `operantkit-py run` wrote.
+// The npm package against the reference logs of this crate.
 // `scripts/test_wasm.sh` builds it and sets PKG.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

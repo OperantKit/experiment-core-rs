@@ -23,7 +23,7 @@ Each line states one event: its time in seconds, its kind, and its details.
 | Property | Statement |
 |---|---|
 | **Reproducibility** | A session with fixed arguments and seeds gives a record of identical bytes on the same platform. |
-| **Identity with Python** | The record has the format and the numbers of `operantkit-py run` in Python, and matches the reference sessions byte for byte, without the lines that say which software wrote it. On another platform, the last digit of some numbers can differ. |
+| **Reference records** | The sessions in `tests/fixtures/okl` are the reference for other implementations. The Python command `operantkit-py` is tested against them. |
 | **Habituation kept apart** | Responses in a phase without a schedule, before or after the session, are recorded but not passed to the schedule. |
 | **Isolated delivery** | Responses during a reinforcer are recorded but not passed to the schedule. |
 | **Independence of origin** | The decisions of the schedule do not depend on the value at which the clock starts. |

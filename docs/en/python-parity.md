@@ -4,29 +4,27 @@
 
 ## What is the same
 
-Checked by the tests: for ten sessions (FR, seeded VI twice, concurrent VI VI and VI FR with a
-changeover delay, FT twice, FI, seeded VR, EXT) the log equals, byte for byte, the one that
-`operantkit-py run` wrote, without the `version.` lines of the header; the command [`operantkit`](https://github.com/OperantKit/operantkit) writes all ten, the library eight. `scripts/regen_okl_fixtures.sh` writes those files again
-with the installed Python command and fails if one changes.
+The logs in `tests/fixtures/okl` are the reference, and this crate writes them
+(`UPDATE_FIXTURES=1 cargo test --features dsl`). The tests of
+[operantkit-cli](https://github.com/OperantKit/operantkit-cli) run the same sessions in
+Python and compare the logs, without the `version.` lines of the header:
 
-No Python command runs phases, so `scripts/phases_reference.py` puts the public
-parts of the Python packages together; its logs of two runs (a VI and two EXT
-phases; three concurrent phases) are compared in the same way, and so is the log
-of a Python `SessionRunner` with phases without a schedule around its session.
-
-The virtual subject sends no ticks, so `scripts/ticks_reference.py` drives three
-sessions by hand (FR, FT, concurrent FR FR) with ticks while a reinforcer is
-delivered. They leave the time and the potency of its start event as they are, in
-the log and in the events kept in memory, in Python and here.
+- ten sessions of `operantkit run` (FR, seeded VI twice, concurrent VI VI and VI FR with a
+  changeover delay, FT twice, FI, seeded VR, EXT), which are also in
+  [`operantkit`](https://github.com/OperantKit/operantkit);
+- two runs of several phases (a VI and two EXT phases; three concurrent phases), and
+  a session with phases without a schedule around it;
+- five sessions driven by hand with ticks, also while a reinforcer is delivered.
 
 The logarithm of the response times and the exponential of the potency come from
-the platform's math library, so the last digit can depend on the CPU. The Python
-logs come from macOS on arm64. A build for x86_64 reproduces all eighteen logs too,
-but in other sessions a potency below 1 can differ from them in its last digit.
-In WebAssembly the crate uses its own logarithm, rounded to the nearest double;
-the ten logs of `operantkit-py run` come out the same. Of 600 random sessions compared
-with `operantkit` on macOS, 597 were the same and 3 differed in the last digit of
-some numbers.
+the platform's math library, so the last digit can depend on the CPU. The reference
+logs come from macOS on arm64, where Python has to give the same bytes; elsewhere
+its numbers may differ in the last digits. A build for x86_64 reproduces all
+eighteen logs too, but in other sessions a potency below 1 can differ from them in
+its last digit. In WebAssembly the crate uses its own logarithm, rounded to the
+nearest double; the ten logs of `operantkit run` come out the same. Of 600 random
+sessions compared with `operantkit` on macOS, 597 were the same and 3 differed in
+the last digit of some numbers.
 
 ## Where it differs
 

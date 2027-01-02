@@ -1,7 +1,9 @@
 //! Time ticks while a reinforcer is delivered leave its start event as it is.
-//! The logs `tests/fixtures/okl/ticks_*.txt` were written in Python by
-//! `scripts/ticks_reference.py`, which drives the same steps by hand.
+//! The logs are `tests/fixtures/okl/ticks_*.txt`.
 
+mod common;
+
+use common::compare;
 use experiment_core::{ExitCondition, Session, SessionRunner};
 use serde_json::{json, Value};
 use session_recorder::{EventSink, OklWriter, ResponseEvent, SessionMeta};
@@ -18,20 +20,16 @@ enum Step {
 
 /// Runs the steps twice and compares both logs with the one in the fixture.
 fn check(name: &str, spec: Value, reinforcers: u64, steps: &[Step]) {
-    let path = format!(
-        "{}/tests/fixtures/okl/{name}.txt",
-        env!("CARGO_MANIFEST_DIR")
-    );
-    let expected = std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
     let exit = Some(ExitCondition::ReinforcementCount(reinforcers));
 
     let runner = SessionRunner::new(&spec, exit, open_log(name)).unwrap();
-    assert_eq!(logged_at_once(runner, steps), expected, "{name}: logged");
+    let logged = logged_at_once(runner, steps);
+    compare(name, logged.as_bytes());
 
     let session = Session::new(&spec, exit).unwrap();
     assert_eq!(
         kept_to_the_end(session, name, steps),
-        expected,
+        logged,
         "{name}: kept"
     );
 }

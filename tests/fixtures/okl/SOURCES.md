@@ -1,10 +1,8 @@
 # Sources of the logs in this directory
 
-Written by the Python `operantkit-py run` command (operantkit-cli, virtual subject),
-those with phases by `scripts/phases_reference.py`, and those with ticks by
-`scripts/ticks_reference.py`. The commands are in
-`scripts/regen_okl_fixtures.sh`, which writes the files again and fails if one
-changes. The subjects are simulated with fixed seeds; no recorded data is used.
+Written by the tests of this crate (`UPDATE_FIXTURES=1 cargo test --features dsl`).
+The tests of operantkit-cli compare the logs of the Python packages with them.
+The subjects are simulated with fixed seeds; no recorded data is used.
 
 | File | What it covers |
 |---|---|
@@ -24,3 +22,5 @@ changes. The subjects are simulated with fixed seeds; no recorded data is used.
 | `ticks_ft.txt` | the same, with a reinforcer that starts at a tick with potency below 1 |
 | `ticks_conc.txt` | the same on two operanda, with a response during a reinforcer |
 | `habituation.txt` | a concurrent session as a phase, with phases without a schedule before and after it |
+| `ticks_conc_delayed.txt` | time completes a component after a response on the other operandum |
+| `ticks_conc_before_responses.txt` | time completes a component before any response |

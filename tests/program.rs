@@ -1,6 +1,9 @@
 //! Sessions from contingency-dsl text: the seeds and versions in the header.
 #![cfg(feature = "dsl")]
 
+mod common;
+
+use common::compare;
 use experiment_core::{run_program, ExitCondition, ProgramOptions, SubjectConfig};
 use session_recorder::{read_str, OnUnknown, Provenance};
 
@@ -57,4 +60,39 @@ fn a_schedule_without_draws_has_no_seed() {
             schedule_seed: None,
         }
     );
+}
+
+/// The logs of `operantkit run` that `reference_logs.rs` does not write.
+#[test]
+fn reference_logs() {
+    let mut options = ProgramOptions {
+        exit: ExitCondition::ReinforcementCount(50),
+        subject: SubjectConfig {
+            rate_hz: 1.0,
+            seed: 0,
+        },
+        session_name: "cut \"short\"".into(),
+        reinforcer_duration: 2.0,
+        max_steps: None,
+        max_duration: Some(40.0),
+        schedule_seed: None,
+        versions: vec![],
+    };
+    let mut log = Vec::new();
+    let text = "VI 10-s @algorithm(\"fleshler-hoffman\", seed=4)";
+    run_program(text, &options, &mut log).unwrap();
+    compare("cut", &log);
+
+    options.exit = ExitCondition::TimeLimit(60.0);
+    options.subject = SubjectConfig {
+        rate_hz: 2.0,
+        seed: 3,
+    };
+    options.session_name = "session".into();
+    options.reinforcer_duration = 0.5;
+    options.max_duration = None;
+    let mut log = Vec::new();
+    let text = "@algorithm(\"fleshler-hoffman\", seed=5)\nLH = 2-s\nConc(VI 10-s, FR 5, COD=1-s)";
+    run_program(text, &options, &mut log).unwrap();
+    compare("lines", &log);
 }
