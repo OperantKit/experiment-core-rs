@@ -464,7 +464,7 @@ dependencies = [
 [[package]]
 name = "session-recorder"
 version = "0.0.0"
-source = "git+https://github.com/OperantKit/session-recorder-rs?rev=c67b91575e696f87fea6ec723d6aaccb8636ffaa#c67b91575e696f87fea6ec723d6aaccb8636ffaa"
+source = "git+https://github.com/OperantKit/session-recorder-rs?rev=76d848137161b63052114258c9417e8a64fa51b7#76d848137161b63052114258c9417e8a64fa51b7"
 
 [[package]]
 name = "slab"

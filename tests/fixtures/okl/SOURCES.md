@@ -16,6 +16,19 @@ The subjects are simulated with fixed seeds; no recorded data is used.
 | `ft.txt` | a time schedule whose reinforcers start at a response |
 | `cut.txt` | default rate and seed, a quoted name, a longer reinforcer, cut by the time ceiling |
 | `lines.txt` | a program of several lines with declarations; concurrent VI FR with a changeover delay |
+| `mts.txt` | matching-to-sample, correct on about 70 % of the trials, ending by trials |
+| `mts_correct.txt` | the default accuracy, ending by reinforcer count |
+| `mts_wrong.txt` | no trial correct: errors over four comparisons, no reinforcers |
+| `mts_choice.txt` | a short limit of the choice that cuts the latencies, ending by time within a trial |
+| `mts_correction.txt` | errors repeat the trial, at most twice |
+| `mts_outcomes.txt` | a schedule for each outcome; a reinforcer as long as the ITI, so the next trial begins as it ends |
+| `mts_cut.txt` | trials cut by the time ceiling while a reinforcer is delivered |
+| `gonogo.txt` | Go and NoGo trials, with misses and false alarms |
+| `gonogo_correct.txt` | the default accuracy, ending by reinforcer count |
+| `gonogo_wrong.txt` | no trial correct; false alarms on a schedule of their own |
+| `trials_delayed.txt` | trial types, a sample period and a retention interval |
+| `trials_unlimited.txt` | a sample period and a choice without a limit, ending by time |
+| `trials_retention.txt` | a retention interval at the start of each trial |
 | `phases.txt` | three phases with a context name each, two of them with a stimulus |
 | `phases_conc.txt` | three concurrent phases; one responder per component goes on |
 | `ticks_fr.txt` | driven by hand; ticks while a reinforcer is delivered |

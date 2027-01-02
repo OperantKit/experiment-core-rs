@@ -1,0 +1,80 @@
+# OKL v1
+# session_name = "session"
+# clock_type = "ManualClock"
+# session_start = 0.0
+# meta:
+#   dsl = "MTS(comparisons=4, consequence=CRF, ITI=3-s) @algorithm(\"fleshler-hoffman\", seed=6)"
+#   decision = "host"
+#   virtual_accuracy = 0.0
+#   seed = 2
+# events:
+#   response          : id:int operandum:int? device_time:float?
+#   reinforcer_start  : id:int potency:float operandum:int?
+#   reinforcer_end    : id:int operandum:int?
+#   state_change      : from:str to:str
+#   component_change  : from:str to:str
+#   phase_enter       : label:str name:str? time:str? location:str? cue:str?
+#   phase_exit        : label:str ended_by:str?
+#   stimulus_on       : stimulus:str
+#   stimulus_off      : stimulus:str
+#   trial_start       : trial:int correct:str?
+#   trial_end         : trial:int is_correct:bool? outcome:str? choice:str?
+# ---
+0.0	state_change	IDLE	RUNNING
+0.0	trial_start	1	choice_0
+0.0	stimulus_on	sample
+0.0	stimulus_on	comparisons
+0.09537464523995366	response	1	1	-
+0.09537464523995366	stimulus_off	sample
+0.09537464523995366	stimulus_off	comparisons
+0.09537464523995366	trial_end	1	false	incorrect	choice_1
+3.0953746452399535	trial_start	2	choice_3
+3.0953746452399535	stimulus_on	sample
+3.0953746452399535	stimulus_on	comparisons
+4.40845966921776	response	2	0	-
+4.40845966921776	stimulus_off	sample
+4.40845966921776	stimulus_off	comparisons
+4.40845966921776	trial_end	2	false	incorrect	choice_0
+7.40845966921776	trial_start	3	choice_2
+7.40845966921776	stimulus_on	sample
+7.40845966921776	stimulus_on	comparisons
+7.695992609683489	response	3	1	-
+7.695992609683489	stimulus_off	sample
+7.695992609683489	stimulus_off	comparisons
+7.695992609683489	trial_end	3	false	incorrect	choice_1
+10.69599260968349	trial_start	4	choice_0
+10.69599260968349	stimulus_on	sample
+10.69599260968349	stimulus_on	comparisons
+11.557056544760647	response	4	1	-
+11.557056544760647	stimulus_off	sample
+11.557056544760647	stimulus_off	comparisons
+11.557056544760647	trial_end	4	false	incorrect	choice_1
+14.557056544760647	trial_start	5	choice_0
+14.557056544760647	stimulus_on	sample
+14.557056544760647	stimulus_on	comparisons
+15.56264130799359	response	5	2	-
+15.56264130799359	stimulus_off	sample
+15.56264130799359	stimulus_off	comparisons
+15.56264130799359	trial_end	5	false	incorrect	choice_2
+18.56264130799359	trial_start	6	choice_1
+18.56264130799359	stimulus_on	sample
+18.56264130799359	stimulus_on	comparisons
+21.42731894605684	response	6	3	-
+21.42731894605684	stimulus_off	sample
+21.42731894605684	stimulus_off	comparisons
+21.42731894605684	trial_end	6	false	incorrect	choice_3
+24.42731894605684	trial_start	7	choice_3
+24.42731894605684	stimulus_on	sample
+24.42731894605684	stimulus_on	comparisons
+25.1178383610986	response	7	1	-
+25.1178383610986	stimulus_off	sample
+25.1178383610986	stimulus_off	comparisons
+25.1178383610986	trial_end	7	false	incorrect	choice_1
+28.1178383610986	trial_start	8	choice_2
+28.1178383610986	stimulus_on	sample
+28.1178383610986	stimulus_on	comparisons
+28.566568630087666	response	8	0	-
+28.566568630087666	stimulus_off	sample
+28.566568630087666	stimulus_off	comparisons
+28.566568630087666	trial_end	8	false	incorrect	choice_0
+28.566568630087666	state_change	RUNNING	FINISHED

@@ -1,0 +1,111 @@
+# OKL v1
+# session_name = "trials_delayed"
+# clock_type = "ManualClock"
+# session_start = 0.0
+# meta:
+#   decision = "host"
+# events:
+#   response          : id:int operandum:int? device_time:float?
+#   reinforcer_start  : id:int potency:float operandum:int?
+#   reinforcer_end    : id:int operandum:int?
+#   state_change      : from:str to:str
+#   component_change  : from:str to:str
+#   phase_enter       : label:str name:str? time:str? location:str? cue:str?
+#   phase_exit        : label:str ended_by:str?
+#   stimulus_on       : stimulus:str
+#   stimulus_off      : stimulus:str
+#   trial_start       : trial:int correct:str?
+#   trial_end         : trial:int is_correct:bool? outcome:str? choice:str?
+# ---
+0.0	state_change	IDLE	RUNNING
+0.0	trial_start	1	choice_0
+0.0	stimulus_on	sample
+2.0	stimulus_off	sample
+5.0	stimulus_on	comparisons
+6.8434135023530285	response	1	0	-
+6.8434135023530285	stimulus_off	comparisons
+6.8434135023530285	trial_end	1	true	correct	choice_0
+6.8434135023530285	reinforcer_start	1	1.0	-
+6.8434135023530285	state_change	RUNNING	REINFORCING
+7.3434135023530285	reinforcer_end	1	-
+7.3434135023530285	state_change	REINFORCING	RUNNING
+12.843413502353028	trial_start	2	choice_0
+12.843413502353028	stimulus_on	sample
+14.843413502353028	stimulus_off	sample
+17.84341350235303	stimulus_on	comparisons
+17.96798421768187	response	2	1	-
+17.96798421768187	stimulus_off	comparisons
+17.96798421768187	trial_end	2	false	incorrect	choice_1
+23.96798421768187	trial_start	3	choice_1
+23.96798421768187	stimulus_on	sample
+25.96798421768187	stimulus_off	sample
+28.96798421768187	stimulus_on	comparisons
+30.009845467930944	response	3	0	-
+30.009845467930944	stimulus_off	comparisons
+30.009845467930944	trial_end	3	false	incorrect	choice_0
+36.009845467930944	trial_start	4	choice_0
+36.009845467930944	stimulus_on	sample
+38.009845467930944	stimulus_off	sample
+41.009845467930944	stimulus_on	comparisons
+41.672598281313185	response	4	1	-
+41.672598281313185	stimulus_off	comparisons
+41.672598281313185	trial_end	4	false	incorrect	choice_1
+47.672598281313185	trial_start	5	choice_0
+47.672598281313185	stimulus_on	sample
+49.672598281313185	stimulus_off	sample
+52.672598281313185	stimulus_on	comparisons
+53.23445601662804	response	5	1	-
+53.23445601662804	stimulus_off	comparisons
+53.23445601662804	trial_end	5	false	incorrect	choice_1
+59.23445601662804	trial_start	6	choice_0
+59.23445601662804	stimulus_on	sample
+61.23445601662804	stimulus_off	sample
+64.23445601662803	stimulus_on	comparisons
+65.40933738290013	response	6	1	-
+65.40933738290013	stimulus_off	comparisons
+65.40933738290013	trial_end	6	false	incorrect	choice_1
+71.40933738290013	trial_start	7	choice_1
+71.40933738290013	stimulus_on	sample
+73.40933738290013	stimulus_off	sample
+76.40933738290013	stimulus_on	comparisons
+78.00105180556099	response	7	1	-
+78.00105180556099	stimulus_off	comparisons
+78.00105180556099	trial_end	7	true	correct	choice_1
+78.00105180556099	reinforcer_start	2	1.0	-
+78.00105180556099	state_change	RUNNING	REINFORCING
+78.50105180556099	reinforcer_end	2	-
+78.50105180556099	state_change	REINFORCING	RUNNING
+84.00105180556099	trial_start	8	choice_0
+84.00105180556099	stimulus_on	sample
+86.00105180556099	stimulus_off	sample
+89.00105180556099	stimulus_on	comparisons
+89.10812306919941	response	8	0	-
+89.10812306919941	stimulus_off	comparisons
+89.10812306919941	trial_end	8	true	correct	choice_0
+89.10812306919941	reinforcer_start	3	1.0	-
+89.10812306919941	state_change	RUNNING	REINFORCING
+89.60812306919941	reinforcer_end	3	-
+89.60812306919941	state_change	REINFORCING	RUNNING
+95.10812306919941	trial_start	9	choice_1
+95.10812306919941	stimulus_on	sample
+97.10812306919941	stimulus_off	sample
+100.10812306919941	stimulus_on	comparisons
+100.13054426188413	response	9	1	-
+100.13054426188413	stimulus_off	comparisons
+100.13054426188413	trial_end	9	true	correct	choice_1
+100.13054426188413	reinforcer_start	4	1.0	-
+100.13054426188413	state_change	RUNNING	REINFORCING
+100.63054426188413	reinforcer_end	4	-
+100.63054426188413	state_change	REINFORCING	RUNNING
+106.13054426188413	trial_start	10	choice_0
+106.13054426188413	stimulus_on	sample
+108.13054426188413	stimulus_off	sample
+111.13054426188413	stimulus_on	comparisons
+111.13972923102924	response	10	0	-
+111.13972923102924	stimulus_off	comparisons
+111.13972923102924	trial_end	10	true	correct	choice_0
+111.13972923102924	reinforcer_start	5	1.0	-
+111.13972923102924	state_change	RUNNING	REINFORCING
+111.63972923102924	reinforcer_end	5	-
+111.63972923102924	state_change	REINFORCING	RUNNING
+111.63972923102924	state_change	RUNNING	FINISHED

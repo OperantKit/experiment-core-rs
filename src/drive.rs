@@ -219,11 +219,16 @@ pub(crate) fn write_header<W: Write>(
     start: f64,
     out: W,
 ) -> Result<OklWriter<W>, SessionError> {
+    let mut log = OklWriter::new(out);
+    log.write_header(&session_meta(options, start))?;
+    Ok(log)
+}
+
+/// The header of a session on a clock that is moved by hand.
+pub(crate) fn session_meta(options: &RunOptions, start: f64) -> SessionMeta {
     let mut meta = SessionMeta::new(options.session_name.as_str(), "ManualClock", start);
     meta.metadata = options.meta.clone();
-    let mut log = OklWriter::new(out);
-    log.write_header(&meta)?;
-    Ok(log)
+    meta
 }
 
 pub(crate) fn check_duration(seconds: f64) -> Result<(), SessionError> {

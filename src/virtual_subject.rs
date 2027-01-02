@@ -46,11 +46,7 @@ pub struct VirtualSubject {
 impl VirtualSubject {
     /// `rate_hz` must be finite and above 0.
     pub fn new(rate_hz: f64, seed: u64) -> Result<Self, SessionError> {
-        if !(rate_hz.is_finite() && rate_hz > 0.0) {
-            return Err(SessionError::Config(format!(
-                "the response rate must be finite and above 0, got {rate_hz}"
-            )));
-        }
+        check_rate(rate_hz)?;
         Ok(VirtualSubject {
             rate_hz,
             rng: PyRandom::from_seed(seed),
@@ -61,6 +57,15 @@ impl VirtualSubject {
     pub fn next_irt(&mut self) -> f64 {
         -ln(1.0 - self.rng.random()) / self.rate_hz
     }
+}
+
+pub(crate) fn check_rate(rate_hz: f64) -> Result<(), SessionError> {
+    if rate_hz.is_finite() && rate_hz > 0.0 {
+        return Ok(());
+    }
+    Err(SessionError::Config(format!(
+        "the response rate must be finite and above 0, got {rate_hz}"
+    )))
 }
 
 /// Independent responders, one per operandum.

@@ -187,6 +187,7 @@ pub fn run_virtual(
             rate_hz: o.rate_hz,
             seed: o.seed,
         },
+        accuracy: None,
         session_name: o.name,
         reinforcer_duration: o.reinforcer_duration,
         max_steps: o.max_steps,

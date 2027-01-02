@@ -1,0 +1,97 @@
+# OKL v1
+# session_name = "cut trials"
+# clock_type = "ManualClock"
+# session_start = 0.0
+# meta:
+#   dsl = "MTS(comparisons=3, consequence=CRF, ITI=5-s) @algorithm(\"fleshler-hoffman\", seed=10)"
+#   decision = "host"
+#   virtual_accuracy = 0.7
+#   seed = 6
+# events:
+#   response          : id:int operandum:int? device_time:float?
+#   reinforcer_start  : id:int potency:float operandum:int?
+#   reinforcer_end    : id:int operandum:int?
+#   state_change      : from:str to:str
+#   component_change  : from:str to:str
+#   phase_enter       : label:str name:str? time:str? location:str? cue:str?
+#   phase_exit        : label:str ended_by:str?
+#   stimulus_on       : stimulus:str
+#   stimulus_off      : stimulus:str
+#   trial_start       : trial:int correct:str?
+#   trial_end         : trial:int is_correct:bool? outcome:str? choice:str?
+# ---
+0.0	state_change	IDLE	RUNNING
+0.0	trial_start	1	choice_2
+0.0	stimulus_on	sample
+0.0	stimulus_on	comparisons
+0.6573293474010973	response	1	0	-
+0.6573293474010973	stimulus_off	sample
+0.6573293474010973	stimulus_off	comparisons
+0.6573293474010973	trial_end	1	false	incorrect	choice_0
+5.657329347401097	trial_start	2	choice_0
+5.657329347401097	stimulus_on	sample
+5.657329347401097	stimulus_on	comparisons
+5.6577781193382775	response	2	0	-
+5.6577781193382775	stimulus_off	sample
+5.6577781193382775	stimulus_off	comparisons
+5.6577781193382775	trial_end	2	true	correct	choice_0
+5.6577781193382775	reinforcer_start	1	1.0	-
+5.6577781193382775	state_change	RUNNING	REINFORCING
+6.1577781193382775	reinforcer_end	1	-
+6.1577781193382775	state_change	REINFORCING	RUNNING
+10.657778119338278	trial_start	3	choice_1
+10.657778119338278	stimulus_on	sample
+10.657778119338278	stimulus_on	comparisons
+11.287172791595792	response	3	1	-
+11.287172791595792	stimulus_off	sample
+11.287172791595792	stimulus_off	comparisons
+11.287172791595792	trial_end	3	true	correct	choice_1
+11.287172791595792	reinforcer_start	2	1.0	-
+11.287172791595792	state_change	RUNNING	REINFORCING
+11.787172791595792	reinforcer_end	2	-
+11.787172791595792	state_change	REINFORCING	RUNNING
+16.287172791595793	trial_start	4	choice_1
+16.287172791595793	stimulus_on	sample
+16.287172791595793	stimulus_on	comparisons
+16.66877538477889	response	4	2	-
+16.66877538477889	stimulus_off	sample
+16.66877538477889	stimulus_off	comparisons
+16.66877538477889	trial_end	4	false	incorrect	choice_2
+21.66877538477889	trial_start	5	choice_2
+21.66877538477889	stimulus_on	sample
+21.66877538477889	stimulus_on	comparisons
+22.333427405918144	response	5	2	-
+22.333427405918144	stimulus_off	sample
+22.333427405918144	stimulus_off	comparisons
+22.333427405918144	trial_end	5	true	correct	choice_2
+22.333427405918144	reinforcer_start	3	1.0	-
+22.333427405918144	state_change	RUNNING	REINFORCING
+22.833427405918144	reinforcer_end	3	-
+22.833427405918144	state_change	REINFORCING	RUNNING
+27.333427405918144	trial_start	6	choice_0
+27.333427405918144	stimulus_on	sample
+27.333427405918144	stimulus_on	comparisons
+29.348043294028024	response	6	0	-
+29.348043294028024	stimulus_off	sample
+29.348043294028024	stimulus_off	comparisons
+29.348043294028024	trial_end	6	true	correct	choice_0
+29.348043294028024	reinforcer_start	4	1.0	-
+29.348043294028024	state_change	RUNNING	REINFORCING
+29.848043294028024	reinforcer_end	4	-
+29.848043294028024	state_change	REINFORCING	RUNNING
+34.348043294028024	trial_start	7	choice_0
+34.348043294028024	stimulus_on	sample
+34.348043294028024	stimulus_on	comparisons
+34.56084618708707	response	7	1	-
+34.56084618708707	stimulus_off	sample
+34.56084618708707	stimulus_off	comparisons
+34.56084618708707	trial_end	7	false	incorrect	choice_1
+39.56084618708707	trial_start	8	choice_1
+39.56084618708707	stimulus_on	sample
+39.56084618708707	stimulus_on	comparisons
+41.16878106301369	response	8	1	-
+41.16878106301369	stimulus_off	sample
+41.16878106301369	stimulus_off	comparisons
+41.16878106301369	trial_end	8	true	correct	choice_1
+41.16878106301369	reinforcer_start	5	1.0	-
+41.16878106301369	state_change	RUNNING	REINFORCING

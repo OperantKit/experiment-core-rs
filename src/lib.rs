@@ -48,6 +48,8 @@ mod phases;
 mod program;
 mod runner;
 mod session;
+mod trial_subject;
+mod trials;
 mod virtual_subject;
 #[cfg(all(feature = "wasm", target_arch = "wasm32"))]
 mod wasm;
@@ -62,4 +64,6 @@ pub use phases::{run_phases, Phase};
 pub use program::{program_meta, run_program, spec_from_program, ProgramOptions};
 pub use runner::{PhaseSpan, SessionRunner};
 pub use session::Session;
+pub use trial_subject::{TrialSubject, TrialSubjectConfig};
+pub use trials::run_trials;
 pub use virtual_subject::{ManualClock, MultiVirtualSubject, SubjectConfig, VirtualSubject};

@@ -9,9 +9,12 @@ The logs in `tests/fixtures/okl` are the reference, and this crate writes them
 [operantkit-cli](https://github.com/OperantKit/operantkit-cli) run the same sessions in
 Python and compare the logs, without the `version.` lines of the header:
 
-- ten sessions of `operantkit run` (FR, seeded VI twice, concurrent VI VI and VI FR with a
-  changeover delay, FT twice, FI, seeded VR, EXT), which are also in
-  [`operantkit`](https://github.com/OperantKit/operantkit);
+- twenty sessions of `operantkit run`, which are also in
+  [`operantkit`](https://github.com/OperantKit/operantkit): FR, seeded VI twice, concurrent VI VI
+  and VI FR with a changeover delay, FT twice, FI, seeded VR, EXT, seven of matching-to-sample and
+  three of Go/NoGo;
+- three sessions of matching-to-sample with settings that the DSL does not have (a sample
+  period with a retention interval, a retention interval alone, a choice without a limit);
 - two runs of several phases (a VI and two EXT phases; three concurrent phases), and
   a session with phases without a schedule around it;
 - five sessions driven by hand with ticks, also while a reinforcer is delivered.
@@ -20,18 +23,21 @@ The logarithm of the response times and the exponential of the potency come from
 the platform's math library, so the last digit can depend on the CPU. The reference
 logs come from macOS on arm64, where Python has to give the same bytes; elsewhere
 its numbers may differ in the last digits. A build for x86_64 reproduces all
-eighteen logs too, but in other sessions a potency below 1 can differ from them in
+thirty-one logs too, but in other sessions a potency below 1 can differ from them in
 its last digit. In WebAssembly the crate uses its own logarithm, rounded to the
-nearest double; the ten logs of `operantkit run` come out the same. Of 600 random
+nearest double; the first ten logs of `operantkit run` come out the same. Of 600 random
 sessions compared with `operantkit` on macOS, 597 were the same and 3 differed in
-the last digit of some numbers.
+the last digit of some numbers; of 300 random sessions of trials, 285 were the same
+and 15 differed in the last digit.
 
 ## Where it differs
 
 | Case | Python | This crate |
 |---|---|---|
 | Schedule | an object, or a DSL text in `operantkit-py run` | a spec, or a DSL text in `operantkit run` |
-| Subjects | several models | the Poisson responder |
+| Subjects | several models | the Poisson responder, and the one of trials |
+| A timeout after an error in a trial, such as `incorrect=FT 5-s` | `operantkit-py run` fails at the first error | the timeout runs before the ITI |
+| A `MatchingToSample` with `observing_response` and the virtual subject | the session does not end | an error |
 | A response rate that is not above 0 | accepted by `VirtualSubject` | an error |
 | Seeds | any integer | unsigned 64-bit |
 | Serial backend, `--decision` | in `operantkit-py run` | not included |

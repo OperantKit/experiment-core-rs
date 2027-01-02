@@ -8,9 +8,9 @@ use session_recorder::{
     ReinforcerEndEvent, ReinforcerStartEvent, ResponseEvent, SessionEvent, SessionState,
     StateChangeEvent,
 };
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 
-/// Operandum name the schedule sees when there is only one.
+/// Operandum name the schedule sees where no other is given.
 const MAIN: &str = "main";
 
 /// State, exit condition and reinforcer bookkeeping of one session.
@@ -46,6 +46,10 @@ pub struct Session {
     component_responses: Vec<u64>,
     pending_operandum: Option<usize>,
     last_reinforced_operandum: Option<usize>,
+    /// Operandum name that the schedule sees when there is only one.
+    sole_operandum: String,
+    /// How a trial ended at a step since this was last taken.
+    trial_outcome: Option<String>,
 }
 
 impl Session {
@@ -58,6 +62,11 @@ impl Session {
                     "the time limit is not a number".into(),
                 ));
             }
+        }
+        if let Some(ExitCondition::TrialCount(_)) = exit {
+            return Err(SessionError::Config(
+                "only a session of trials (run_trials) ends after a number of trials".into(),
+            ));
         }
         let schedule = from_spec(spec)?;
         let components = concurrent_components(spec);
@@ -79,6 +88,8 @@ impl Session {
             component_responses: vec![0; n],
             pending_operandum: None,
             last_reinforced_operandum: None,
+            sole_operandum: MAIN.to_string(),
+            trial_outcome: None,
         })
     }
 
@@ -120,6 +131,21 @@ impl Session {
     /// The operandum of the reinforcer being delivered.
     pub fn last_reinforced_operandum(&self) -> Option<usize> {
         self.last_reinforced_operandum
+    }
+
+    /// Name the operandum of the next responses, when there is only one.
+    pub(crate) fn name_operandum(&mut self, name: &str) {
+        self.sole_operandum = name.to_string();
+    }
+
+    /// How a trial ended, if one did since the last call.
+    pub(crate) fn take_trial_outcome(&mut self) -> Option<String> {
+        self.trial_outcome.take()
+    }
+
+    /// What the schedule shows of its state; see [`Schedule::state`].
+    pub(crate) fn schedule_state(&self) -> BTreeMap<String, MetaValue> {
+        self.schedule.state()
     }
 
     /// The oldest event not taken yet, left in place.
@@ -191,6 +217,9 @@ impl Session {
             operandum: self.operandum_name(operandum).to_string(),
         });
         let outcome = self.schedule.step(elapsed, event.as_ref())?;
+        if let Some(MetaValue::Str(ended)) = outcome.meta.get("trial_outcome") {
+            self.trial_outcome = Some(ended.clone());
+        }
         if !outcome.reinforced {
             return Ok(());
         }
@@ -258,7 +287,8 @@ impl Session {
     fn operandum_name(&self, operandum: Option<usize>) -> &str {
         match (&self.components, operandum) {
             (Some(names), Some(i)) if !names[i].is_empty() => &names[i],
-            _ => MAIN,
+            (Some(_), _) => MAIN,
+            (None, _) => &self.sole_operandum,
         }
     }
 
@@ -269,6 +299,8 @@ impl Session {
             Some(ExitCondition::TimeLimit(limit)) => {
                 timestamp - self.first_event_time.unwrap_or(timestamp) >= limit
             }
+            // Refused by `new`.
+            Some(ExitCondition::TrialCount(_)) => false,
         }
     }
 

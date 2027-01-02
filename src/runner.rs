@@ -171,6 +171,14 @@ impl<S: EventSink> SessionRunner<S> {
         &self.sink
     }
 
+    pub(crate) fn sink_mut(&mut self) -> &mut S {
+        &mut self.sink
+    }
+
+    pub(crate) fn session_mut(&mut self) -> &mut Session {
+        &mut self.session
+    }
+
     /// Give the sink back.
     pub fn into_sink(self) -> S {
         self.sink

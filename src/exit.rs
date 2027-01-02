@@ -5,6 +5,9 @@ pub enum ExitCondition {
     ReinforcementCount(u64),
     /// After this much time from the first event of the session.
     TimeLimit(f64),
+    /// After this many trials and the reinforcer of the last one. Only for
+    /// sessions of trials: [`run_trials`](crate::run_trials) and the like.
+    TrialCount(u64),
 }
 
 impl ExitCondition {
@@ -13,6 +16,7 @@ impl ExitCondition {
         match self {
             ExitCondition::ReinforcementCount(_) => "reinforcers",
             ExitCondition::TimeLimit(_) => "time",
+            ExitCondition::TrialCount(_) => "trials",
         }
     }
 }

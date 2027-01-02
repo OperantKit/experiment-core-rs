@@ -54,7 +54,10 @@ const log = runVirtual("FR 3", { exitReinforcers: 5, rateHz: 5, seed: 1 });
 ```
 
 ほかの指定は `exitTime`・`name`・`reinforcerDuration`・`maxSteps`・`maxDuration`。
-`Session` は、自分の反応と時計（秒）で進める:
+`MTS` と `GoNoGo` は、どの試行でも正答する被験体で走る。正答率と試行数の指定は、Rust のライブラリと
+`operantkit run` だけにある。
+
+`Session` は、自分の反応と時計（秒）で進める。比較刺激を選ぶ口は無いので、`MTS` には使わない:
 
 ```js
 const session = new Session("FR 2", { exitReinforcers: 10, clock: "performance.now" });

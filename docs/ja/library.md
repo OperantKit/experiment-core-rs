@@ -63,6 +63,28 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
+80 % の試行で正答する被験体で、見本合わせを 10 試行走らせる:
+
+```rust,no_run
+use experiment_core::{run_trials, ExitCondition, RunOptions, TrialSubjectConfig};
+use serde_json::json;
+use std::{fs::File, io::BufWriter};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    run_trials(
+        &json!({"type": "MatchingToSample", "params": {
+            "n_comparisons": 3, "sample_duration": 2.0, "retention_interval": 1.0,
+            "choice_timeout": 5.0, "iti": 5.0, "seed": 1,
+        }}),
+        ExitCondition::TrialCount(10),
+        &TrialSubjectConfig { accuracy: 0.8, rate_hz: 1.0, seed: 1 },
+        &RunOptions::default(),
+        BufWriter::new(File::create("matching.txt")?),
+    )?;
+    Ok(())
+}
+```
+
 仮想被験体以外から反応を入れるときは、`SessionRunner` を自分で進める。`start` のあと、
 `handle_response`（または `handle_response_on`）・`handle_tick`・`end_reinforcement` を呼ぶ。
 出来事は全部、任意の `session_recorder::EventSink` に渡される。
@@ -123,6 +145,26 @@ fn main() -> Result<(), SessionError> {
 仮想被験体は強化子の提示中に反応せず、`run_virtual` は時間の刻みを送らない。そのため、時間だけで
 決まる強化子（FT・VT）は、次の反応の時点か、前の強化子の提示が終わる時点で始まる。
 `operantkit-py run` の仮想被験体の動きと同じ。
+
+## 試行のセッション
+
+`run_trials` は `MatchingToSample` か `GoNoGo` の spec を受け取る。`run_program` は、DSL の `MTS` と `GoNoGo` を
+同じように走らせる。
+
+- 記録には `trial_start`（試行の番号と、何が正答か。`choice_1` などの比較刺激、`go`、`nogo`）と、`trial_end`
+  （正答したか、結果の名前、選んだ比較刺激）が入る。この 2 つの種類はヘッダで宣言する。比較刺激への反応の
+  操作体は、比較刺激の位置の番号になる。
+- `stimulus_on`・`stimulus_off` の刺激の名前は `sample`・`comparisons`・`go`・`nogo`。見本だけを出す時間が無ければ、
+  見本は比較刺激と同時に出る。
+- 仮想被験体は、ほかの試行とは独立に、確率 `accuracy` で正答する。見本合わせで誤るときは、残りの比較刺激から
+  等しい確率で選ぶ。反応潜時は指数分布で、選択の終わりまでに収まるように切ってある。選択の時間切れで
+  試行が失われることはない。
+- `ExitCondition::TrialCount` は、その数の試行と、最後の試行の強化子が終わったところでセッションを終える。
+  ほかの 2 つの条件は、ほかのセッションと同じ。
+- 試行間間隔（ITI）は、試行の終わりか、誤りの後のタイムアウトの終わりから数え、強化子の提示を含む。ITI より
+  長い強化子は断る。
+- `run_program` は、別のスケジュールに入れた見本合わせを断る。選択が比較刺激に届かないため。`delay` つきの `MTS` も
+  断る。見本がいつ消えるかが式に無いため。
 
 ## フェーズの進み方
 

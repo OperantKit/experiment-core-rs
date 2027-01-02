@@ -64,6 +64,29 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
+Run ten trials of matching-to-sample with a subject that is correct on 80 % of
+them:
+
+```rust,no_run
+use experiment_core::{run_trials, ExitCondition, RunOptions, TrialSubjectConfig};
+use serde_json::json;
+use std::{fs::File, io::BufWriter};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    run_trials(
+        &json!({"type": "MatchingToSample", "params": {
+            "n_comparisons": 3, "sample_duration": 2.0, "retention_interval": 1.0,
+            "choice_timeout": 5.0, "iti": 5.0, "seed": 1,
+        }}),
+        ExitCondition::TrialCount(10),
+        &TrialSubjectConfig { accuracy: 0.8, rate_hz: 1.0, seed: 1 },
+        &RunOptions::default(),
+        BufWriter::new(File::create("matching.txt")?),
+    )?;
+    Ok(())
+}
+```
+
 To respond from something other than the virtual subject, drive a
 `SessionRunner` yourself: `start`, then `handle_response` (or
 `handle_response_on`), `handle_tick` and `end_reinforcement`. It hands every
@@ -132,6 +155,30 @@ The virtual subject makes no response during a reinforcer, and `run_virtual`
 sends no time ticks. A reinforcer that is due by time alone (FT, VT) therefore
 starts at the next response, or when the reinforcer before it ends. This is
 what `operantkit-py run` does with its virtual subject.
+
+## Sessions of trials
+
+`run_trials` takes a `MatchingToSample` or `GoNoGo` spec. `run_program` runs the
+DSL's `MTS` and `GoNoGo` in the same way.
+
+- The log has `trial_start` with the number of the trial and what is correct on it
+  (a comparison such as `choice_1`, `go` or `nogo`), and `trial_end` with whether
+  the trial was correct, its outcome and the comparison chosen. The header declares
+  these two types. A response to a comparison has the position of the comparison as
+  its operandum.
+- `stimulus_on` and `stimulus_off` name the stimuli `sample`, `comparisons`, `go` and
+  `nogo`. Without a sample period the sample comes on with the comparisons.
+- The virtual subject is correct on each trial with the probability `accuracy`,
+  independently of the other trials. On an error in matching it chooses one of the
+  other comparisons, each equally likely. Its latency is exponential and cut at the
+  end of the choice, so no trial is lost to the time limit of the choice.
+- `ExitCondition::TrialCount` ends the session with that trial, after its
+  reinforcer. The other two conditions work as in any session.
+- The ITI runs from the end of the trial, or of the timeout after an error, and
+  includes the reinforcer. A reinforcer longer than the ITI is refused.
+- A matching-to-sample schedule inside another schedule is refused by `run_program`:
+  its choices would not reach the comparisons. So is `MTS` with a `delay`, because the
+  expression does not say when the sample goes off.
 
 ## How phases go
 

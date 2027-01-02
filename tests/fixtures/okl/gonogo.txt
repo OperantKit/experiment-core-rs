@@ -1,0 +1,93 @@
+# OKL v1
+# session_name = "session"
+# clock_type = "ManualClock"
+# session_start = 0.0
+# meta:
+#   dsl = "GoNoGo(responseWindow=5-s, consequence=CRF, ITI=10-s) @algorithm(\"fleshler-hoffman\", seed=4)"
+#   decision = "host"
+#   virtual_accuracy = 0.7
+#   seed = 0
+# events:
+#   response          : id:int operandum:int? device_time:float?
+#   reinforcer_start  : id:int potency:float operandum:int?
+#   reinforcer_end    : id:int operandum:int?
+#   state_change      : from:str to:str
+#   component_change  : from:str to:str
+#   phase_enter       : label:str name:str? time:str? location:str? cue:str?
+#   phase_exit        : label:str ended_by:str?
+#   stimulus_on       : stimulus:str
+#   stimulus_off      : stimulus:str
+#   trial_start       : trial:int correct:str?
+#   trial_end         : trial:int is_correct:bool? outcome:str? choice:str?
+# ---
+0.0	state_change	IDLE	RUNNING
+0.0	trial_start	1	go
+0.0	stimulus_on	go
+5.0	stimulus_off	go
+5.0	trial_end	1	false	incorrect	-
+15.0	trial_start	2	go
+15.0	stimulus_on	go
+20.0	stimulus_off	go
+20.0	trial_end	2	false	incorrect	-
+30.0	trial_start	3	go
+30.0	stimulus_on	go
+30.297291001298362	response	1	-	-
+30.297291001298362	stimulus_off	go
+30.297291001298362	trial_end	3	true	correct	-
+30.297291001298362	reinforcer_start	1	1.0	-
+30.297291001298362	state_change	RUNNING	REINFORCING
+30.797291001298362	reinforcer_end	1	-
+30.797291001298362	state_change	REINFORCING	RUNNING
+40.29729100129836	trial_start	4	go
+40.29729100129836	stimulus_on	go
+40.81179958667263	response	2	-	-
+40.81179958667263	stimulus_off	go
+40.81179958667263	trial_end	4	true	correct	-
+40.81179958667263	reinforcer_start	2	1.0	-
+40.81179958667263	state_change	RUNNING	REINFORCING
+41.31179958667263	reinforcer_end	2	-
+41.31179958667263	state_change	REINFORCING	RUNNING
+50.81179958667263	trial_start	5	go
+50.81179958667263	stimulus_on	go
+55.81179958667263	stimulus_off	go
+55.81179958667263	trial_end	5	false	incorrect	-
+65.81179958667263	trial_start	6	go
+65.81179958667263	stimulus_on	go
+66.45308640501555	response	3	-	-
+66.45308640501555	stimulus_off	go
+66.45308640501555	trial_end	6	true	correct	-
+66.45308640501555	reinforcer_start	3	1.0	-
+66.45308640501555	state_change	RUNNING	REINFORCING
+66.95308640501555	reinforcer_end	3	-
+66.95308640501555	state_change	REINFORCING	RUNNING
+76.45308640501555	trial_start	7	nogo
+76.45308640501555	stimulus_on	nogo
+81.45308640501555	stimulus_off	nogo
+81.45308640501555	trial_end	7	true	correct_withhold	-
+91.45308640501555	trial_start	8	nogo
+91.45308640501555	stimulus_on	nogo
+92.14880950547382	response	4	-	-
+92.14880950547382	stimulus_off	nogo
+92.14880950547382	trial_end	8	false	false_alarm	-
+102.14880950547382	trial_start	9	nogo
+102.14880950547382	stimulus_on	nogo
+107.14880950547382	stimulus_off	nogo
+107.14880950547382	trial_end	9	true	correct_withhold	-
+117.14880950547382	trial_start	10	go
+117.14880950547382	stimulus_on	go
+122.14880950547382	stimulus_off	go
+122.14880950547382	trial_end	10	false	incorrect	-
+132.14880950547382	trial_start	11	nogo
+132.14880950547382	stimulus_on	nogo
+137.14880950547382	stimulus_off	nogo
+137.14880950547382	trial_end	11	true	correct_withhold	-
+147.14880950547382	trial_start	12	go
+147.14880950547382	stimulus_on	go
+149.48822907364718	response	5	-	-
+149.48822907364718	stimulus_off	go
+149.48822907364718	trial_end	12	true	correct	-
+149.48822907364718	reinforcer_start	4	1.0	-
+149.48822907364718	state_change	RUNNING	REINFORCING
+149.98822907364718	reinforcer_end	4	-
+149.98822907364718	state_change	REINFORCING	RUNNING
+149.98822907364718	state_change	RUNNING	FINISHED

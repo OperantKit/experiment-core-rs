@@ -57,7 +57,11 @@ const log = runVirtual("FR 3", { exitReinforcers: 5, rateHz: 5, seed: 1 });
 ```
 
 Its other options are `exitTime`, `name`, `reinforcerDuration`, `maxSteps` and
-`maxDuration`. A `Session` is driven by your own responses and clock (seconds):
+`maxDuration`. `MTS` and `GoNoGo` run with a subject that is correct on every trial; the
+accuracy and a number of trials are options of the Rust library and of `operantkit run` only.
+
+A `Session` is driven by your own responses and clock (seconds). It has no comparisons to
+choose from, so it is not for `MTS`:
 
 ```js
 const session = new Session("FR 2", { exitReinforcers: 10, clock: "performance.now" });
