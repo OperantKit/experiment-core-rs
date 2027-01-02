@@ -872,7 +872,7 @@ fn the_lights_follow_the_positions_of_the_comparisons() {
 }
 
 /// The ceiling falls on the start of a trial: what begins there is in the log,
-/// and nothing after it.
+/// and nothing after it, such as a response a moment later.
 #[test]
 fn a_ceiling_at_the_end_of_a_trial() {
     let (info, setup) = one_lever();
@@ -880,7 +880,7 @@ fn a_ceiling_at_the_end_of_a_trial() {
     run_trials_on(
         &json!({"type": "GoNoGo", "params": {"seed": 1, "response_window": 3.0, "iti": 4.0}}),
         TrialCount(50),
-        &mut ScriptedApparatus::new(info, vec![]),
+        &mut ScriptedApparatus::new(info, vec![(7.001, press(0))]),
         &mut ManualClock(0.0),
         &setup,
         &RunOptions {
